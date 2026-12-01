@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useApi } from "../../lib/useApi";
 import { useT } from "../../lib/i18n";
 import { errorMessage, fieldErrors } from "../../lib/errors";
@@ -10,7 +8,7 @@ import { formatDate, parseDayInput, parseDecimalInput, todayISO } from "../../li
 import { ApiError, type LocalFile } from "../../lib/api";
 import { emptyExpenseForm, fillFromReceipt, queueExpense, readReceipt, receiptHasValues, removePending, sendPending, type ExpenseForm, type PendingExpense, type Receipt } from "../../lib/tripExpenses";
 import { TRIP_CATEGORIES, type Trip, type TripCategory } from "../../lib/types";
-import { BackHeader, Banner, Button, Card, ChoiceList, Field, NumberField, colors } from "../../components/ui";
+import { AppHeader, Banner, Button, Card, ChoiceList, DateField, Field, FormScreen, NumberField } from "../../components/ui";
 import { ScanDocument } from "../../components/ScanDocument";
 
 /**
@@ -72,36 +70,25 @@ export default function NewExpenseScreen() {
   };
   const categories = TRIP_CATEGORIES.map((c) => ({ value: c, label: t(`trips.category.${c}`) }));
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
-      <BackHeader title={t("trips.addExpense")} backLabel={t("common.close")} onBack={() => router.back()} />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-          {queued && <Banner tone="amber">{t("trips.savedOffline")}</Banner>}
-          {error && <Banner tone="red">{error}</Banner>}
-          {!queued && (
-            <ScanDocument texts="scanReceipt" fileName="hoa-don.jpg" testPrefix="receipt" photo={photo} onPhoto={setPhoto} read={readReceipt} hasValues={receiptHasValues} onReading={onReading} canRead={!!ai.data?.enabled} />
-          )}
-          <Card>
-            <ChoiceList id="expense-category" label={t("trips.categoryLabel")} value={form.category} options={categories} onChange={(c) => { touched.current = true; set({ category: c as TripCategory }); }} />
-            <Field id="expense-date" filled={fromReceipt.has("spent_on")} label={t("trips.spentOn")} required placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" value={form.spent_on} onChangeText={(x) => set({ spent_on: x })} error={errors.spent_on} />
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ flex: 1 }}><NumberField id="expense-amount" filled={fromReceipt.has("amount")} label={t("trips.amount")} required value={form.amount} onChangeText={(x) => set({ amount: x })} error={errors.amount} /></View>
-              <View style={{ flex: 1 }}><NumberField id="expense-vat" filled={fromReceipt.has("vat_amount")} label={t("trips.vat")} value={form.vat_amount} onChangeText={(x) => set({ vat_amount: x })} error={errors.vat_amount} /></View>
-            </View>
-          </Card>
-          <Card>
-            <Field id="expense-seller" filled={fromReceipt.has("seller")} label={t("trips.seller")} value={form.seller} onChangeText={(x) => set({ seller: x })} error={errors.seller} />
-            <Field id="expense-invoice" filled={fromReceipt.has("invoice_number")} label={t("trips.invoiceNumber")} value={form.invoice_number} onChangeText={(x) => set({ invoice_number: x })} error={errors.invoice_number} />
-            <Field id="expense-tax" filled={fromReceipt.has("seller_tax_code")} label={t("trips.sellerTaxCode")} keyboardType="numbers-and-punctuation" value={form.seller_tax_code} onChangeText={(x) => set({ seller_tax_code: x })} error={errors.seller_tax_code} />
-            <Field id="expense-note" label={t("trips.note")} multiline value={form.note} onChangeText={(x) => set({ note: x })} error={errors.note} />
-          </Card>
-        </ScrollView>
-        {!queued && (
-          <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.card }}>
-            <Button label={t("common.save")} onPress={() => void save()} busy={busy} testID="expense-save" />
-          </View>
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <FormScreen header={<AppHeader title={t("trips.addExpense")} subtitle={trip.data ? `${trip.data.number} · ${trip.data.purpose}` : undefined} backLabel={t("common.close")} onBack={() => router.back()} />}
+      footer={!queued ? <Button label={t("common.save")} icon="checkmark" onPress={() => void save()} busy={busy} testID="expense-save" /> : <Button label={t("common.close")} tone="outline" onPress={() => router.back()} />}>
+      {queued && <Banner tone="amber" icon="cloud-offline-outline">{t("trips.savedOffline")}</Banner>}
+      {error && <Banner tone="red">{error}</Banner>}
+      {!queued && (
+        <ScanDocument texts="scanReceipt" fileName="hoa-don.jpg" testPrefix="receipt" photo={photo} onPhoto={setPhoto} read={readReceipt} hasValues={receiptHasValues} onReading={onReading} canRead={!!ai.data?.enabled} />
+      )}
+      <Card>
+        <ChoiceList id="expense-category" label={t("trips.categoryLabel")} value={form.category} options={categories} onChange={(c) => { touched.current = true; set({ category: c as TripCategory }); }} />
+        <DateField id="expense-date" filled={fromReceipt.has("spent_on")} label={t("trips.spentOn")} required value={form.spent_on} onChangeText={(x) => set({ spent_on: x })} error={errors.spent_on} />
+        <NumberField id="expense-amount" filled={fromReceipt.has("amount")} label={t("trips.amount")} required value={form.amount} onChangeText={(x) => set({ amount: x })} error={errors.amount} />
+        <NumberField id="expense-vat" filled={fromReceipt.has("vat_amount")} label={t("trips.vat")} value={form.vat_amount} onChangeText={(x) => set({ vat_amount: x })} error={errors.vat_amount} />
+      </Card>
+      <Card>
+        <Field id="expense-seller" filled={fromReceipt.has("seller")} label={t("trips.seller")} value={form.seller} onChangeText={(x) => set({ seller: x })} error={errors.seller} />
+        <Field id="expense-invoice" filled={fromReceipt.has("invoice_number")} label={t("trips.invoiceNumber")} value={form.invoice_number} onChangeText={(x) => set({ invoice_number: x })} error={errors.invoice_number} />
+        <Field id="expense-tax" filled={fromReceipt.has("seller_tax_code")} label={t("trips.sellerTaxCode")} keyboardType="numbers-and-punctuation" value={form.seller_tax_code} onChangeText={(x) => set({ seller_tax_code: x })} error={errors.seller_tax_code} />
+        <Field id="expense-note" label={t("trips.note")} multiline value={form.note} onChangeText={(x) => set({ note: x })} error={errors.note} />
+      </Card>
+    </FormScreen>
   );
 }

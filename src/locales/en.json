@@ -89,7 +89,14 @@
     "empty": "No contracts yet.",
     "emptyHint": "Create the first contract to start tracking.",
     "noLines": "No lines in this group.",
-    "noLinesHint": "Good — every line is on track."
+    "noLinesHint": "Good — every line is on track.",
+    "quickFilter": "Quick filter",
+    "soon": "Delivering in 7 days",
+    "colFinalDue": "Final due date",
+    "linesDelivered": "{{done}}/{{total}} lines fully delivered",
+    "manyActions": "{{count}} items · {{reason}}",
+    "emptyAction": "Nothing needs action. Everything is on track.",
+    "ended": "Closed & cancelled"
   },
   "contract": {
     "customerRef": "Customer reference",
@@ -654,7 +661,27 @@
     },
     "twoStepRequired": "Your account must turn on two-step sign-in before using Navo. Set it up on the web (Account → Two-step sign-in), then sign in here again.",
     "mustChange": "Your password was set by an administrator. Choose your own before you continue.",
-    "newLead": "New lead"
+    "newLead": "New lead",
+    "pageOf": "Page {{page}} of {{total}}",
+    "noMatch": "No matches.",
+    "clearSearch": "Clear search",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "pickDate": "Pick a date",
+    "signOutConfirm": "Sign out of Navo on this phone?",
+    "version": "Version {{version}}",
+    "settings": "Settings",
+    "stat": {
+      "tasks": "To do",
+      "deliveries": "Deliveries",
+      "arriving": "Goods arriving"
+    },
+    "emptySearch": "No contracts match “{{q}}”.",
+    "removePhotoNamed": "Remove photo: {{name}}",
+    "tripsHint": "Advances, expenses and settlement",
+    "weekHint": "Weekly plan and report",
+    "leadCompany": "Company",
+    "leadOpportunity": "Opportunity"
   },
   "note": {
     "title": "Customer meeting note",
@@ -1104,5 +1131,16 @@
     "pick": "Choose from photos",
     "attachOnly": "Attach photo only, don't read",
     "check": "Filled from the photo: check it"
+  },
+  "attnShort": {
+    "delivery_overdue": "{{days}} days overdue",
+    "delivery_overdue_plan": "Overdue",
+    "over_delivered": "Delivered {{over}} {{unit}} over",
+    "stock_short": "Short of stock for {{date}}",
+    "no_plan": "No delivery plan",
+    "receipt_overdue": "Goods late",
+    "over_ordered": "Ordered {{over}} {{unit}} over",
+    "under_ordered": "Not fully ordered",
+    "completed": "Fully delivered"
   }
 }

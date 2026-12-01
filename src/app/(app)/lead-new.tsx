@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Crypto from "expo-crypto";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { api, upload, type LocalFile } from "../../lib/api";
 import { emptyLeadForm, fillFromCard, type Card as CardReading, type LeadForm } from "../../lib/cardScan";
 import { errorMessage, fieldErrors } from "../../lib/errors";
 import { parseDecimalInput } from "../../lib/format";
 import { useT } from "../../lib/i18n";
-import { Banner, Body, Button, Card, ChoiceList, Field, NumberField, colors } from "../../components/ui";
+import { AppHeader, Banner, Button, Card, ChoiceList, Field, FormScreen, NumberField, colors, font, space } from "../../components/ui";
 import { ScanCard } from "../../components/ScanCard";
 
 const SOURCES = ["referral", "trade_show", "website", "cold_call", "zalo", "existing_customer", "other"] as const;
@@ -105,71 +104,59 @@ export default function NewLeadScreen() {
   const fieldProps = (id: keyof Omit<LeadForm, "contact">) => ({ id: `lead-${id}`, value: form[id], error: errors[id], filled: fromCard.has(id), onChangeText: (v: string) => { edited(id); set({ [id]: v }); }, editable: !done });
   const contactProps = (id: keyof LeadForm["contact"]) => ({ id: `lead-contact-${id}`, value: form.contact[id], error: errors[`contacts[0].${id}`], filled: fromCard.has(`contact.${id}`), onChangeText: (v: string) => { edited(`contact.${id}`); setContact({ [id]: v }); }, editable: !done });
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="chevron-back" size={26} color={colors.primary} />
-        </Pressable>
-        <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: "800", color: colors.text }}>{t("leads.add")}</Text>
-      </View>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-          {done && (
-            <View accessibilityRole="alert" style={{ padding: 14, borderRadius: 12, gap: 8, backgroundColor: done.photoSaved ? colors.successLight : colors.warningLight }}>
-              <Body bold>{t("leads.created", { name: done.lead.name })}</Body>
-              {!done.photoSaved && <>
-                <Body size={14}>{t("leads.photoNotSaved")}</Body>
-                <Button label={t("common.close")} tone="outline" onPress={() => router.back()} testID="lead-done" />
-              </>}
-            </View>
-          )}
-          {offline && !done && <Banner tone="amber">{t("leads.offline")}</Banner>}
-          {error && <Banner tone="red">{error}</Banner>}
+    <FormScreen header={<AppHeader title={t("leads.add")} backLabel={t("common.close")} onBack={() => router.back()} />}
+      footer={!done ? <Button label={t("common.save")} icon="checkmark" onPress={() => void (offline ? setError(t("leads.offline")) : save())} busy={busy} testID="lead-save" /> : undefined}>
+      {done && (
+        <Banner tone={done.photoSaved ? "green" : "amber"} title={t("leads.created", { name: done.lead.name })}
+          action={!done.photoSaved ? { label: t("common.close"), onPress: () => router.back(), testID: "lead-done" } : undefined}>
+          {!done.photoSaved ? t("leads.photoNotSaved") : undefined}
+        </Banner>
+      )}
+      {offline && !done && <Banner tone="amber" icon="cloud-offline-outline">{t("leads.offline")}</Banner>}
+      {error && <Banner tone="red">{error}</Banner>}
 
-          {!done && <ScanCard photo={photo} onPhoto={setPhoto} onReading={onReading} canRead={aiOn} />}
+      {!done && <ScanCard photo={photo} onPhoto={setPhoto} onReading={onReading} canRead={aiOn} />}
 
-          {dupQuery && dups.length > 0 && !done && (
-            <View testID="lead-duplicates" accessibilityRole="alert" style={{ padding: 12, borderRadius: 12, gap: 4, backgroundColor: colors.warningLight }}>
-              <Text style={{ fontWeight: "700", color: colors.warning, fontSize: 14.5 }}>{t("leads.dupTitle")}</Text>
-              {dups.map((d) => (
-                <Text key={d.id} style={{ color: colors.text, fontSize: 14 }}>
-                  • {d.name} ({t(`leads.dupKind.${d.kind}`)}{d.owner_name ? ` · ${d.owner_name}` : ""}) — {t(`leads.dupReason.${d.reason}`)}
-                </Text>
-              ))}
-            </View>
-          )}
+      {dupQuery && dups.length > 0 && !done && (
+        <Banner testID="lead-duplicates" tone="amber" icon="copy-outline" title={t("leads.dupTitle")}>
+          {dups.map((d) => `• ${d.name} (${t(`leads.dupKind.${d.kind}`)}${d.owner_name ? ` · ${d.owner_name}` : ""}) — ${t(`leads.dupReason.${d.reason}`)}`).join("\n")}
+        </Banner>
+      )}
 
-          <Card>
-            <Field {...fieldProps("name")} label={t("partners.name")} required />
-            <Field {...fieldProps("tax_code")} label={t("partners.taxCode")} hint={t("common.optional")} keyboardType="numbers-and-punctuation" />
-            <Field {...fieldProps("phone")} label={t("leads.companyPhone")} hint={t("leads.companyPhoneHint")} keyboardType="phone-pad" />
-            <Field {...fieldProps("website")} label={t("leads.website")} hint={t("common.optional")} keyboardType="url" autoCapitalize="none" autoCorrect={false} />
-            <Field {...fieldProps("address")} label={t("leads.address")} hint={t("common.optional")} multiline />
-          </Card>
+      <Card>
+        <CardTitle icon="business-outline">{t("mobile.leadCompany")}</CardTitle>
+        <Field {...fieldProps("name")} label={t("partners.name")} required />
+        <Field {...fieldProps("tax_code")} label={t("partners.taxCode")} hint={t("common.optional")} keyboardType="numbers-and-punctuation" />
+        <Field {...fieldProps("phone")} label={t("leads.companyPhone")} hint={t("leads.companyPhoneHint")} keyboardType="phone-pad" />
+        <Field {...fieldProps("website")} label={t("leads.website")} hint={t("common.optional")} keyboardType="url" autoCapitalize="none" autoCorrect={false} />
+        <Field {...fieldProps("address")} label={t("leads.address")} hint={t("common.optional")} multiline />
+      </Card>
 
-          <Card>
-            <Body bold>{t("contacts.title")}</Body>
-            <Field {...contactProps("full_name")} label={t("contacts.fullName")} />
-            <Field {...contactProps("job_title")} label={t("contacts.jobTitle")} />
-            <Field {...contactProps("phone")} label={t("contacts.phone")} keyboardType="phone-pad" />
-            <Field {...contactProps("email")} label={t("contacts.email")} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-          </Card>
+      <Card>
+        <CardTitle icon="person-outline">{t("contacts.title")}</CardTitle>
+        <Field {...contactProps("full_name")} label={t("contacts.fullName")} />
+        <Field {...contactProps("job_title")} label={t("contacts.jobTitle")} />
+        <Field {...contactProps("phone")} label={t("contacts.phone")} keyboardType="phone-pad" />
+        <Field {...contactProps("email")} label={t("contacts.email")} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      </Card>
 
-          <Card>
-            <Field {...fieldProps("industry")} label={t("leads.industry")} hint={t("leads.industryHint")} />
-            <ChoiceList id="lead-source" label={t("leads.sourceLabel")} value={form.source} onChange={(v) => set({ source: v })}
-              options={[{ value: "", label: t("partners.notSet") }, ...SOURCES.map((s) => ({ value: s, label: t(`leads.source.${s}`) }))]} />
-            {errors.source && <Text style={{ fontSize: 13.5, color: colors.danger }}>{errors.source}</Text>}
-            <Field {...fieldProps("interest")} label={t("leads.interest")} hint={t("leads.interestHint")} multiline />
-            <NumberField {...fieldProps("estimated_value")} label={t("leads.estimatedValue")} hint={t("leads.valueHint")} />
-          </Card>
-        </ScrollView>
-        {!done && (
-          <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.card }}>
-            <Button label={t("common.save")} onPress={() => void (offline ? setError(t("leads.offline")) : save())} busy={busy} testID="lead-save" />
-          </View>
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <Card>
+        <CardTitle icon="trending-up-outline">{t("mobile.leadOpportunity")}</CardTitle>
+        <Field {...fieldProps("industry")} label={t("leads.industry")} hint={t("leads.industryHint")} />
+        <ChoiceList id="lead-source" label={t("leads.sourceLabel")} value={form.source} onChange={(v) => set({ source: v })} error={errors.source}
+          options={[{ value: "", label: t("partners.notSet") }, ...SOURCES.map((s) => ({ value: s, label: t(`leads.source.${s}`) }))]} />
+        <Field {...fieldProps("interest")} label={t("leads.interest")} hint={t("leads.interestHint")} multiline />
+        <NumberField {...fieldProps("estimated_value")} label={t("leads.estimatedValue")} hint={t("leads.valueHint")} />
+      </Card>
+    </FormScreen>
+  );
+}
+
+function CardTitle({ icon, children }: { icon: "business-outline" | "person-outline" | "trending-up-outline"; children: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, marginBottom: space.xs }}>
+      <Ionicons name={icon} size={18} color={colors.primary} />
+      <Text accessibilityRole="header" style={{ fontSize: font.body, fontWeight: "700", color: colors.text }}>{children}</Text>
+    </View>
   );
 }

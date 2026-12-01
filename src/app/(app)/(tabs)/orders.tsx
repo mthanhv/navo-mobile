@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useT } from "../../../lib/i18n";
 import { useApi } from "../../../lib/useApi";
 import { formatDate } from "../../../lib/format";
 import type { Page } from "../../../lib/api";
 import type { DOSummary, POSummary } from "../../../lib/types";
-import { Body, Button, Card, DataFreshness, Loading, Pill, Screen, Title, colors } from "../../../components/ui";
+import { DataFreshness, EmptyState, ListSkeleton, Meta, PageHeader, Pager, Pill, PressableCard, Screen, Segmented, colors, font, space } from "../../../components/ui";
 
 type Seg = "pos" | "dos";
 
@@ -22,51 +23,49 @@ export default function OrdersScreen() {
   const { data, error, fetchedAt, loading, refreshing, offline, reload } = useApi<Page<POSummary | DOSummary>>(path);
   const pick = (s: Seg) => { setSeg(s); setPage(1); };
   return (
-    <Screen refreshing={refreshing} onRefresh={reload}>
-      <Title>{t("mobile.orders.title")}</Title>
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, backgroundColor: colors.background, borderRadius: 12 }}>
-        {([["pos", t("mobile.orders.awaiting")], ["dos", t("mobile.orders.planned")]] as [Seg, string][]).map(([key, label]) => (
-          <Pressable key={key} testID={`orders-${key}`} accessibilityRole="tab" accessibilityState={{ selected: seg === key }} onPress={() => pick(key)}
-            style={{ flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: seg === key ? colors.card : "transparent" }}>
-            <Text style={{ fontWeight: "700", fontSize: 14.5, color: seg === key ? colors.primary : colors.textSecondary }}>{label}</Text>
-          </Pressable>
-        ))}
+    <Screen refreshing={refreshing} onRefresh={reload}
+      header={
+        <PageHeader title={t("mobile.orders.title")}>
+          <Segmented value={seg} onChange={pick} items={[
+            { key: "pos", label: t("mobile.orders.awaiting"), testID: "orders-pos" },
+            { key: "dos", label: t("mobile.orders.planned"), testID: "orders-dos" },
+          ]} />
+        </PageHeader>
+      }>
+      <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-start" }}>
+        <Ionicons name="information-circle-outline" size={16} color={colors.muted} style={{ marginTop: 2 }} />
+        <View style={{ flex: 1 }}><Meta>{seg === "pos" ? t("mobile.poMeaning") : t("mobile.doMeaning")}</Meta></View>
       </View>
-      <Body muted size={13.5}>{seg === "pos" ? t("mobile.poMeaning") : t("mobile.doMeaning")}</Body>
       <DataFreshness data={data} error={error} fetchedAt={fetchedAt} offline={offline} onRetry={reload} />
-      {loading && !data && <Loading />}
-      {data?.items.length === 0 && <Card><Body muted>{seg === "pos" ? t("mobile.orders.noneAwaiting") : t("mobile.orders.nonePlanned")}</Body></Card>}
+      {loading && !data && <ListSkeleton rows={4} />}
+      {data?.items.length === 0 && <EmptyState icon={seg === "pos" ? "cube-outline" : "car-outline"} title={seg === "pos" ? t("mobile.orders.noneAwaiting") : t("mobile.orders.nonePlanned")} />}
       {data?.items.map((x) => {
         const po = seg === "pos" ? (x as POSummary) : null;
         const d = seg === "dos" ? (x as DOSummary) : null;
         return (
-          <Pressable key={x.id} accessibilityRole="button" onPress={() => router.push(`/(app)/contract/${x.contract_id}`)}>
-            <Card>
-              <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <Pill tone="blue">{po ? t("mobile.poLabel") : t("mobile.doLabel")}</Pill>
-                <Body bold>{x.number}</Body>
-              </View>
-              <Body bold size={16}>{x.customer_name}</Body>
-              {po && <>
-                <Body>{po.supplier_name} · {t("mobile.orders.received", { done: po.lines_fully_received, total: po.lines })}</Body>
-                {po.pic_name && <Body muted size={13.5}>{t("po.picIs", { name: po.pic_name })}</Body>}
-                {po.late ? <Pill tone="red">{t("mobile.orders.late", { date: formatDate(po.next_expected_on) })}</Pill>
-                  : po.next_expected_on ? <Body muted size={13.5}>{t("mobile.orders.eta", { date: formatDate(po.next_expected_on) })}</Body>
-                  : <Body muted size={13.5}>{t("mobile.orders.noEta")}</Body>}
-              </>}
-              {d && <>
-                <Body>{t("mobile.orders.lines", { count: d.lines })}</Body>
-                {d.delivery_address && <Body muted size={13.5}>{t("do.addressIs", { address: d.delivery_address })}</Body>}
-                {d.planned_on
-                  ? <Pill tone={d.overdue ? "red" : "blue"} dashed={d.firmness === "tentative"}>{formatDate(d.planned_on)} · {t(`status.${d.firmness}`)}{d.overdue ? ` · ${t("mobile.orders.overdue")}` : ""}</Pill>
-                  : <Pill tone="amber">{t("mobile.orders.noDate")}</Pill>}
-              </>}
-            </Card>
-          </Pressable>
+          <PressableCard key={x.id} onPress={() => router.push(`/(app)/contract/${x.contract_id}`)}>
+            <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
+              <Pill tone={po ? "blue" : "green"} icon={po ? "cube-outline" : "car-outline"}>{po ? t("mobile.poLabel") : t("mobile.doLabel")}</Pill>
+              <Text style={{ fontSize: font.small, fontWeight: "700", color: colors.textSecondary, fontVariant: ["tabular-nums"] }}>{x.number}</Text>
+            </View>
+            <Text style={{ fontSize: font.lead, fontWeight: "700", color: colors.text }}>{x.customer_name}</Text>
+            {po && <>
+              <Text style={{ fontSize: font.small + 1, color: colors.textSecondary }}>{po.supplier_name} · {t("mobile.orders.received", { done: po.lines_fully_received, total: po.lines })}</Text>
+              {po.pic_name && <Meta>{t("po.picIs", { name: po.pic_name })}</Meta>}
+              {po.late ? <Pill tone="red" icon="alert-circle">{t("mobile.orders.late", { date: formatDate(po.next_expected_on) })}</Pill>
+                : <Meta>{po.next_expected_on ? t("mobile.orders.eta", { date: formatDate(po.next_expected_on) }) : t("mobile.orders.noEta")}</Meta>}
+            </>}
+            {d && <>
+              <Text style={{ fontSize: font.small + 1, color: colors.textSecondary }}>{t("mobile.orders.lines", { count: d.lines })}</Text>
+              {d.delivery_address && <Meta>{t("do.addressIs", { address: d.delivery_address })}</Meta>}
+              {d.planned_on
+                ? <Pill tone={d.overdue ? "red" : "blue"} icon={d.overdue ? "alert-circle" : "calendar-outline"} dashed={d.firmness === "tentative"}>{formatDate(d.planned_on)} · {t(`status.${d.firmness}`)}{d.overdue ? ` · ${t("mobile.orders.overdue")}` : ""}</Pill>
+                : <Pill tone="amber" icon="calendar-clear-outline">{t("mobile.orders.noDate")}</Pill>}
+            </>}
+          </PressableCard>
         );
       })}
-      {page > 1 && <Button label={t("common.prev")} tone="outline" onPress={() => setPage(page - 1)} />}
-      {data && page < data.pagination.totalPages && <Button label={t("common.next")} onPress={() => setPage(page + 1)} />}
+      {data && <Pager page={page} totalPages={data.pagination.totalPages} onChange={setPage} />}
     </Screen>
   );
 }

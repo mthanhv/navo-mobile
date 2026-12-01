@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { api, upload } from "../../../lib/api";
 import { useT } from "../../../lib/i18n";
 import { useApi } from "../../../lib/useApi";
@@ -12,7 +11,7 @@ import { useSession } from "../../../lib/session";
 import { errorMessage } from "../../../lib/errors";
 import { formatDate, parseDayInput, todayISO } from "../../../lib/format";
 import type { ServiceVisit } from "../../../lib/api-types";
-import { Banner, Body, Button, Card, ErrorBox, Loading, Pill, colors } from "../../../components/ui";
+import { AppHeader, Banner, Button, Card, DateField, ErrorBox, Field, FormScreen, ListSkeleton, Meta, PhotoButton, PhotoStrip, Pill, colors, font, radius, space, toneColors } from "../../../components/ui";
 import { VisitPill } from "../../../components/Visits";
 
 const parseDay = parseDayInput;
@@ -41,7 +40,7 @@ export default function VisitScreen() {
   const [recorded, setRecorded] = useState(false);
   const v = visit.data;
   const mayRecord = !!v && v.status === "planned" && can("service.perform") && (can("service.plan") || v.assignee_id === me?.user.id);
-  const input = { borderWidth: 1, borderColor: "#BDBDBD", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: colors.text, backgroundColor: colors.card } as const;
+  const [done, setDone] = useState(false);
 
   const addPhoto = async (camera: boolean, kind: Photo["kind"]) => {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -67,8 +66,8 @@ export default function VisitScreen() {
         await upload("/files", { owner_type: "service_visit", owner_id: v.id, doc_kind: p.kind, client_id: p.id }, p);
         setPhotos((list) => list.map((x) => (x.id === p.id ? { ...x, sent: true } : x)));
       }
-      Alert.alert(t("service.recorded"));
-      router.back();
+      setDone(true);
+      setTimeout(() => router.back(), 1200);
     } catch (e) {
       setError(errorMessage(t, e));
     } finally {
@@ -76,70 +75,74 @@ export default function VisitScreen() {
     }
   };
 
+  const names = files.data?.kind_names;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
-        <Pressable testID="visit-back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={{ flex: 1, fontSize: 17, fontWeight: "700", color: colors.text }}>{v?.number ?? t("service.title")}</Text>
-      </View>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-          {visit.loading && !v && <Loading />}
-          {visit.error != null && !v && <ErrorBox error={visit.error} onRetry={visit.reload} />}
-          {v && <>
+    <FormScreen
+      header={<AppHeader backTestID="visit-back" title={v?.number ?? t("service.title")} subtitle={v?.customer_name} backLabel={t("common.back")} onBack={() => router.back()} />}
+      footer={mayRecord && !done ? <Button testID="visit-record" icon="checkmark-done" label={recorded ? t("service.sendPhotos") : t("service.recordSave")} busy={busy} onPress={() => void record()} /> : undefined}>
+      {visit.loading && !v && <ListSkeleton rows={2} />}
+      {visit.error != null && !v && <ErrorBox error={visit.error} onRetry={visit.reload} />}
+      {done && <Banner tone="green" title={t("service.recorded")} />}
+      {v && <>
+        <Card>
+          <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap", alignItems: "center" }}>
+            <VisitPill v={v} />
+            <Pill tone="gray" icon="construct-outline">{t(`service.kinds.${v.kind}`)}</Pill>
+            {v.urgency === "urgent" && <Pill tone="amber" icon="flash">{t("service.urgent")}</Pill>}
+          </View>
+          <Text style={{ fontSize: font.title, fontWeight: "700", color: colors.text }}>{v.customer_name}</Text>
+          {v.location && <IconLine icon="location-outline">{v.location}</IconLine>}
+          <IconLine icon="calendar-outline">{v.planned_on ? formatDate(v.planned_on) : t("service.noDate")} · {v.contract_number}</IconLine>
+          {v.equipment && <IconLine icon="hardware-chip-outline">{[v.equipment.name, v.equipment.model, v.equipment.serial, v.equipment.location].filter(Boolean).join(" · ")}</IconLine>}
+          {(v.lines.length > 0 || v.description) && (
+            <View style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: space.sm, gap: 4 }}>
+              {v.lines.map((l) => <Text key={l.contract_line_id} style={{ fontSize: font.body, color: colors.text }}>• {l.name_on_contract}</Text>)}
+              {v.description && <Text style={{ fontSize: font.body, color: colors.textSecondary }}>{v.description}</Text>}
+            </View>
+          )}
+        </Card>
+        {v.status === "done" && (
+          <Card>
+            <Text style={{ fontSize: font.small, fontWeight: "600", color: colors.muted }}>{t("service.workDone")}</Text>
+            <Text style={{ fontSize: font.body, color: colors.text }}>{v.work_done}</Text>
+            {v.findings && <>
+              <Text style={{ fontSize: font.small, fontWeight: "600", color: colors.muted, marginTop: space.xs }}>{t("service.findings")}</Text>
+              <Text style={{ fontSize: font.body, color: colors.text }}>{v.findings}</Text>
+            </>}
+            <Meta>{formatDate(v.done_on)} · {v.done_by_name}</Meta>
+          </Card>
+        )}
+        {mayRecord && (
+          <>
+            {error && <Banner tone="red">{error}</Banner>}
             <Card>
-              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                <VisitPill v={v} />
-                <Pill tone="gray">{t(`service.kinds.${v.kind}`)}</Pill>
-                {v.urgency === "urgent" && <Pill tone="amber">{t("service.urgent")}</Pill>}
-              </View>
-              <Body bold size={17}>{v.customer_name}</Body>
-              {v.location && <Body>{v.location}</Body>}
-              <Body muted size={13.5}>{v.contract_number} · {v.planned_on ? formatDate(v.planned_on) : t("service.noDate")}</Body>
-              {v.lines.map((l) => <Body key={l.contract_line_id}>{l.name_on_contract}</Body>)}
-              {v.description && <Body>{v.description}</Body>}
-              {v.equipment && <Body muted size={13.5}>{[v.equipment.name, v.equipment.model, v.equipment.serial, v.equipment.location].filter(Boolean).join(" · ")}</Body>}
+              <Text accessibilityRole="header" style={{ fontSize: font.lead, fontWeight: "700", color: colors.text }}>{t("service.record")}</Text>
+              <DateField id="visit-done-on" label={t("service.doneOn")} required editable={!recorded} value={form.done_on} onChangeText={(x) => setForm({ ...form, done_on: x })} />
+              <Field id="visit-work" label={t("service.workDone")} required editable={!recorded} multiline value={form.work_done} onChangeText={(x) => setForm({ ...form, work_done: x })} />
+              <Field id="visit-findings" label={t("service.findings")} editable={!recorded} multiline value={form.findings} onChangeText={(x) => setForm({ ...form, findings: x })} />
             </Card>
-            {v.status === "done" && (
-              <Card>
-                <Body bold>{t("service.workDone")}</Body><Body>{v.work_done}</Body>
-                {v.findings && <><Body bold>{t("service.findings")}</Body><Body>{v.findings}</Body></>}
-                <Body muted size={13.5}>{formatDate(v.done_on)} · {v.done_by_name}</Body>
-              </Card>
-            )}
-            {mayRecord && (
-              <Card>
-                <Body bold size={16}>{t("service.record")}</Body>
-                {error && <Banner tone="red">{error}</Banner>}
-                <Text nativeID="visit-done-on-label" style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{t("service.doneOn")}</Text>
-                <TextInput testID="visit-done-on" editable={!recorded} accessibilityLabelledBy="visit-done-on-label" value={form.done_on} onChangeText={(x) => setForm({ ...form, done_on: x })} placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" style={input} />
-                <Text nativeID="visit-work-label" style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{t("service.workDone")}</Text>
-                <TextInput testID="visit-work" editable={!recorded} multiline accessibilityLabelledBy="visit-work-label" value={form.work_done} onChangeText={(x) => setForm({ ...form, work_done: x })} style={[input, { minHeight: 100, textAlignVertical: "top" }]} />
-                <Text nativeID="visit-findings-label" style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{t("service.findings")}</Text>
-                <TextInput testID="visit-findings" editable={!recorded} multiline accessibilityLabelledBy="visit-findings-label" value={form.findings} onChangeText={(x) => setForm({ ...form, findings: x })} style={[input, { minHeight: 70, textAlignVertical: "top" }]} />
-                <RequiredDocs items={files.data?.checklist ?? []} names={files.data?.kind_names ?? {}} picked={photos.map((p) => p.kind)} onAdd={(kind) => void addPhoto(true, kind)} />
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                  {photos.map((p) => (
-                    <View key={p.id} style={{ width: 84, gap: 2 }}>
-                      <Image source={{ uri: p.uri }} accessibilityLabel={kindName(t, p.kind, files.data?.kind_names)} style={{ width: 84, height: 84, borderRadius: 8 }} />
-                      <Text style={{ fontSize: 11, color: colors.textSecondary }}>{kindName(t, p.kind, files.data?.kind_names)}{p.sent ? " ✓" : ""}</Text>
-                    </View>
-                  ))}
-                </View>
-                <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                  <View style={{ flexGrow: 1 }}><Button testID="visit-report-photo" label={t("service.addReport")} tone="outline" onPress={() => void addPhoto(true, "service_report")} /></View>
-                  <View style={{ flexGrow: 1 }}><Button testID="visit-photo" label={t("service.addPhoto")} tone="outline" onPress={() => void addPhoto(true, "photo")} /></View>
-                </View>
-                <Button testID="visit-library" label={t("service.fromLibrary")} tone="outline" onPress={() => void addPhoto(false, "photo")} />
-                <Button testID="visit-record" label={recorded ? t("service.sendPhotos") : t("service.recordSave")} busy={busy} onPress={() => void record()} />
-              </Card>
-            )}
-          </>}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            <Card>
+              <RequiredDocs items={files.data?.checklist ?? []} names={names ?? {}} picked={photos.map((p) => p.kind)} onAdd={(kind) => void addPhoto(true, kind)} />
+              <PhotoButton testID="visit-report-photo" tone="outline" icon="document-attach-outline" label={t("service.addReport")} onPick={(lib) => void addPhoto(!lib, "service_report")} />
+              <PhotoStrip addTestID="visit-photo" addLabel={t("service.addPhoto")}
+                photos={photos.map((p) => ({ key: p.id, uri: p.uri, label: kindName(t, p.kind, names), sent: p.sent }))}
+                removeLabel={(p) => t("mobile.removePhotoNamed", { name: p.label })}
+                onRemove={(key) => setPhotos((list) => list.filter((p) => p.id !== key))}
+                onPick={(lib) => void addPhoto(!lib, "photo")} />
+            </Card>
+          </>
+        )}
+      </>}
+    </FormScreen>
+  );
+}
+
+function IconLine({ icon, children }: { icon: "location-outline" | "calendar-outline" | "hardware-chip-outline"; children: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start" }}>
+      <Ionicons name={icon} size={18} color={colors.muted} style={{ marginTop: 2 }} />
+      <Text style={{ flex: 1, fontSize: font.small + 1, color: colors.textSecondary, lineHeight: 21 }}>{children}</Text>
+    </View>
   );
 }
 
@@ -157,22 +160,22 @@ function RequiredDocs({ items, names, picked, onAdd }: { items: CheckItem[]; nam
   const has = (c: CheckItem) => c.present || picked.includes(c.kind);
   const missing = sorted.filter((c) => c.level === "required" && !has(c)).length;
   return (
-    <View style={{ gap: 6, backgroundColor: colors.background, borderRadius: 10, padding: 10 }}>
-      <Text style={{ fontSize: 13.5, fontWeight: "600", color: colors.text }}>
+    <View style={{ gap: space.sm }}>
+      <Text style={{ fontSize: font.small, fontWeight: "600", color: colors.textSecondary }}>
         {t("docField.needed")} · <Text style={{ color: missing > 0 ? colors.danger : colors.success }}>{missing > 0 ? t("docField.missingPill", { count: missing }) : t("docField.complete")}</Text>
       </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {sorted.map((c) => {
           const ok = has(c);
           const name = names[c.kind] ?? t(`docKinds.${c.kind}`, { defaultValue: c.kind });
           const level = t(c.level === "required" ? "docField.levelRequired" : "docField.levelOptional");
-          const tone = ok ? [colors.successLight, colors.success] : c.level === "required" ? [colors.dangerLight, colors.danger] : [colors.divider, colors.textSecondary];
+          const tone = toneColors(ok ? "green" : c.level === "required" ? "red" : "gray");
           return (
             <Pressable key={c.kind} testID={`visit-need-${c.kind}`} disabled={ok} onPress={() => onAdd(c.kind)} accessibilityRole="button"
               accessibilityLabel={ok ? `${name} ✓` : t("docField.addAs", { kind: name })}
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: tone[0] }}>
-              <Ionicons name={ok ? "checkmark" : "camera-outline"} size={14} color={tone[1]} />
-              <Text style={{ color: tone[1], fontWeight: "700", fontSize: 13 }}>{name} <Text style={{ fontWeight: "400" }}>· {level}</Text></Text>
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 40, backgroundColor: tone[0] }}>
+              <Ionicons name={ok ? "checkmark-circle" : "camera-outline"} size={16} color={tone[1]} />
+              <Text style={{ color: tone[1], fontWeight: "600", fontSize: font.small }}>{name} <Text style={{ fontWeight: "400" }}>· {level}</Text></Text>
             </Pressable>
           );
         })}

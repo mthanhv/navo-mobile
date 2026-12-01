@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, AppState, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { AppState, Pressable, Text, View, type TextInput } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import NetInfo from "@react-native-community/netinfo";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { api, allPages } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { errorMessage } from "../../lib/errors";
 import { formatDate } from "../../lib/format";
 import { draftOwner, listDrafts, newDraftId, retainPhoto, saveDraft, sendDraft, type Draft } from "../../lib/drafts";
 import type { Contract, Organization } from "../../lib/types";
-import { Body, Button, Card, colors } from "../../components/ui";
+import { AppHeader, Banner, Button, Card, Chip, DateField, Field, FormScreen, ListGroup, PhotoStrip, PickerSheet, colors, font, space } from "../../components/ui";
 import { EarlierNotes } from "../../components/EarlierNotes";
 
 /** dd/mm/yyyy (or yyyy-mm-dd) typed by a person → yyyy-mm-dd, or null. */
@@ -30,16 +29,11 @@ function RemindChips({ day, value, onChange }: { day: string; value?: string; on
   if (!options.length) return null;
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{t("reminders.remindMe")}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <Text style={{ fontSize: font.small, fontWeight: "600", color: colors.textSecondary }}>{t("reminders.remindMe")}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {options.map((o) => {
           const on = value === o.iso;
-          return (
-            <Pressable key={o.id} testID={`note-remind-${o.id}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(on ? undefined : o.iso)}
-              style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1.5, borderColor: on ? colors.primary : colors.divider, backgroundColor: on ? colors.primaryLight : colors.card }}>
-              <Text style={{ fontSize: 13, fontWeight: "600", color: on ? colors.primary : colors.text }}>{on ? "⏰ " : ""}{t(`reminders.preset.${o.id}`)}</Text>
-            </Pressable>
-          );
+          return <Chip key={o.id} testID={`note-remind-${o.id}`} icon="alarm-outline" selected={on} label={t(`reminders.preset.${o.id}`)} onPress={() => onChange(on ? undefined : o.iso)} />;
         })}
       </View>
     </View>
@@ -188,98 +182,79 @@ export default function QuickNoteScreen() {
     }
   };
 
-  const input = { borderWidth: 1, borderColor: "#BDBDBD", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: colors.text, backgroundColor: colors.card } as const;
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top", "bottom"]}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 6, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.divider }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => void close()} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="chevron-back" size={26} color={colors.primary} />
-        </Pressable>
-        <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: "800", color: colors.text }}>{t("note.title")}</Text>
+  const locked = !!draft.noteId;
+  const pickRow = (key: "customer" | "contract", icon: "business-outline" | "document-text-outline", label: string, value: string, empty: boolean) => (
+    <Pressable key={key} testID={`note-${key}`} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} disabled={locked} onPress={() => setPicking(key)}
+      style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingHorizontal: space.lg }, pressed && { backgroundColor: colors.divider }]}>
+      <Ionicons name={icon} size={20} color={colors.muted} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
+        <Text numberOfLines={1} style={{ fontSize: font.body, fontWeight: "600", color: empty ? colors.primary : colors.text }}>{value}</Text>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-          {banner && (
-            <View accessibilityRole="alert" style={{ padding: 14, borderRadius: 12, gap: 8, backgroundColor: banner === "sent" ? "#E8F5E9" : "#FFF4E0" }}>
-              <Body bold>{t(`note.banner.${banner}.title`)}</Body>
-              <Body size={14}>{t(`note.banner.${banner}.text`)}</Body>
-              {banner !== "sent" && <Button label={t("note.sendNow")} tone="outline" onPress={() => void send()} busy={busy} testID="note-send-now" />}
+      {!locked && <Ionicons name="chevron-forward" size={20} color={colors.subtle} />}
+    </Pressable>
+  );
+  return (
+    <FormScreen
+      header={<AppHeader title={t("note.title")} subtitle={t("note.prefilled")} backLabel={t("common.close")} onBack={() => void close()} />}
+      footer={<>
+        <Button label={t("note.saveDraft")} tone="outline" icon="save-outline" onPress={() => void saveLocal()} testID="note-save" />
+        <Button label={t("note.send")} icon="send" onPress={() => void send()} busy={busy} testID="note-send" />
+      </>}>
+      {banner && (
+        <Banner tone={banner === "sent" ? "green" : "amber"} icon={banner === "offline" ? "cloud-offline-outline" : undefined} title={t(`note.banner.${banner}.title`)}
+          action={banner !== "sent" ? { label: t("note.sendNow"), onPress: () => void send(), busy, testID: "note-send-now" } : undefined}>
+          {t(`note.banner.${banner}.text`)}
+        </Banner>
+      )}
+      {error && <Banner tone="red">{error}</Banner>}
+
+      <ListGroup>
+        {pickRow("customer", "business-outline", t("note.customer"), draft.customerName || t("note.choose"), !draft.customerName)}
+        {pickRow("contract", "document-text-outline", t("note.contract"), draft.contractNumber ?? t("note.noContract"), false)}
+      </ListGroup>
+      <PickerSheet visible={picking === "customer"} title={t("note.customer")} testPrefix="note-customer-option" value={draft.customerId || null} onClose={() => setPicking(null)}
+        options={customers.map((c) => ({ value: c.id, label: c.name, sub: c.code ?? undefined }))}
+        onChange={(id) => set({ customerId: id, customerName: customers.find((c) => c.id === id)?.name ?? "", contractId: null, contractNumber: null })} />
+      <PickerSheet visible={picking === "contract"} title={t("note.contract")} testPrefix="note-contract-option" value={draft.contractId ?? ""} onClose={() => setPicking(null)}
+        options={[{ value: "", label: t("note.noContract") }, ...contractChoices.map((k) => ({ value: k.id, label: k.number ?? k.draft_number, sub: k.title }))]}
+        onChange={(id) => set({ contractId: id || null, contractNumber: id ? (contractChoices.find((k) => k.id === id)?.number ?? null) : null })} />
+
+      <Card>
+        <Field inputRef={bodyRef} id="note-body" label={t("note.body")} editable={!locked} multiline value={draft.body} onChangeText={(v) => set({ body: v })} placeholder={t("note.bodyPlaceholder")} />
+        {!locked && (
+          <View style={{ gap: space.sm }}>
+            <View style={{ flexDirection: "row", gap: space.sm }}>
+              <View style={{ flex: 1 }}><Button size="sm" icon="mic-outline" label={t("note.speak")} tone="outline" onPress={() => bodyRef.current?.focus()} testID="note-speak" /></View>
+              {aiOn && <View style={{ flex: 1 }}><Button size="sm" icon="sparkles-outline" label={t("note.readWithAI")} tone="outline" onPress={() => void readWithAI()} busy={busy} disabled={!draft.body.trim()} testID="note-ai" /></View>}
             </View>
-          )}
-          {error && <View accessibilityRole="alert" style={{ padding: 12, borderRadius: 10, backgroundColor: "#FDECEA" }}><Text style={{ color: "#8E1C1C", fontSize: 14.5 }}>{error}</Text></View>}
-
-          <Card>
-            <Body muted size={13}>{t("note.prefilled")}</Body>
-            {([["customer", t("note.customer"), draft.customerName || t("note.choose")], ["contract", t("note.contract"), draft.contractNumber ?? t("note.noContract")]] as const).map(([key, label, value]) => (
-              <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={() => setPicking(picking === key ? null : key)}
-                style={{ flexDirection: "row", alignItems: "center", minHeight: 44, borderTopWidth: 1, borderTopColor: colors.divider }}>
-                <Body muted size={14}>{label}</Body>
-                <Text style={{ flex: 1, textAlign: "right", fontSize: 15, fontWeight: "600", color: colors.text }} numberOfLines={1}>{value}</Text>
-                <Ionicons name="chevron-down" size={18} color={colors.muted} />
-              </Pressable>
-            ))}
-            {picking === "customer" && customers.map((c) => (
-              <Pressable key={c.id} onPress={() => { set({ customerId: c.id, customerName: c.name, contractId: null, contractNumber: null }); setPicking(null); }} style={{ minHeight: 44, justifyContent: "center", paddingLeft: 8 }}>
-                <Body>{c.name}</Body>
-              </Pressable>
-            ))}
-            {picking === "contract" && [{ id: "", number: t("note.noContract"), title: "" }, ...contractChoices.map((k) => ({ id: k.id, number: k.number ?? k.draft_number, title: k.title }))].map((k) => (
-              <Pressable key={k.id || "none"} onPress={() => { set({ contractId: k.id || null, contractNumber: k.id ? k.number : null }); setPicking(null); }} style={{ minHeight: 44, justifyContent: "center", paddingLeft: 8 }}>
-                <Body>{k.number}{k.title ? ` · ${k.title}` : ""}</Body>
-              </Pressable>
-            ))}
-          </Card>
-
-          <View style={{ gap: 6 }}>
-            <Text nativeID="note-body-label" style={{ fontSize: 15, fontWeight: "700", color: colors.text }}>{t("note.body")}</Text>
-            <TextInput ref={bodyRef} testID="note-body" accessibilityLabelledBy="note-body-label" editable={!draft.noteId} multiline value={draft.body} onChangeText={(v) => set({ body: v })}
-              placeholder={t("note.bodyPlaceholder")} style={[input, { minHeight: 130, textAlignVertical: "top" }]} />
-          </View>
-
-          <Card style={{ backgroundColor: colors.primaryLight }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons name="mic" size={22} color={colors.primary} />
-              <Body bold>{t("note.voice")}</Body>
-            </View>
-            <Body size={14}>{t("note.voiceHint")}</Body>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              <Button label={t("note.speak")} tone="outline" onPress={() => bodyRef.current?.focus()} testID="note-speak" />
-              {aiOn && <Button label={t("note.readWithAI")} tone="outline" onPress={() => void readWithAI()} busy={busy} testID="note-ai" />}
-            </View>
-          </Card>
-
-          <View style={{ gap: 8 }}>
-            <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text }}>{t("note.photos", { count: draft.photos.length })}</Text>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              {draft.photos.map((p, i) => (
-                <Pressable key={p.uri} accessibilityRole="button" accessibilityLabel={t("note.removePhoto", { n: i + 1 })} onLongPress={() => set({ photos: draft.photos.filter((_, j) => j !== i) })}>
-                  <Image source={{ uri: p.uri }} accessibilityLabel={t("note.photo", { n: i + 1 })} style={{ width: 76, height: 76, borderRadius: 10 }} />
-                </Pressable>
-              ))}
-              <Pressable accessibilityRole="button" accessibilityLabel={t("note.addPhoto")} testID="note-add-photo"
-                onPress={() => Alert.alert(t("note.addPhoto"), undefined, [{ text: t("note.camera"), onPress: () => void addPhoto(true) }, { text: t("note.library"), onPress: () => void addPhoto(false) }, { text: t("common.cancel"), style: "cancel" }])}
-                style={{ width: 76, height: 76, borderRadius: 10, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.muted, alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name="camera-outline" size={24} color={colors.muted} />
-                <Text style={{ fontSize: 11.5, color: colors.muted }}>{t("note.addPhoto")}</Text>
-              </Pressable>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.muted} style={{ marginTop: 1 }} />
+              <Text style={{ flex: 1, fontSize: font.caption, color: colors.muted, lineHeight: 18 }}>{t("note.voiceHint")}</Text>
             </View>
           </View>
+        )}
+      </Card>
 
-          <Card>
-            <Body bold>{t("note.next")}</Body>
-            <Text nativeID="note-task-label" style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{t("note.taskTitle")}</Text>
-            <TextInput testID="note-task" editable={!draft.noteId} accessibilityLabelledBy="note-task-label" value={draft.taskTitle} onChangeText={(v) => set({ taskTitle: v })} style={input} />
-            <Text nativeID="note-due-label" style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{t("note.remind")}</Text>
-            <TextInput testID="note-due" editable={!draft.noteId} accessibilityLabelledBy="note-due-label" value={due} onChangeText={setDue} placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" style={input} />
-            {!!parseDay(due) && !draft.noteId && <RemindChips day={parseDay(due)!} value={draft.taskRemindAt} onChange={(v) => set({ taskRemindAt: v })} />}
-          </Card>
-          {!!draft.customerId && <EarlierNotes key={draft.customerId} customerId={draft.customerId} />}
-        </ScrollView>
-        <View style={{ flexDirection: "row", gap: 10, padding: 12, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.card }}>
-          <View style={{ flex: 1 }}><Button label={t("note.saveDraft")} tone="outline" onPress={() => void saveLocal()} testID="note-save" /></View>
-          <View style={{ flex: 1 }}><Button label={t("note.send")} onPress={() => void send()} busy={busy} testID="note-send" /></View>
+      <Card>
+        <Text style={{ fontSize: font.small, fontWeight: "600", color: colors.textSecondary }}>{t("note.photos", { count: draft.photos.length })}</Text>
+        <PhotoStrip addTestID="note-add-photo" addLabel={t("note.addPhoto")}
+          photos={draft.photos.map((p, i) => ({ key: p.uri, uri: p.uri, label: t("note.photo", { n: i + 1 }) }))}
+          removeLabel={(p) => t("mobile.removePhotoNamed", { name: p.label })}
+          onRemove={locked ? undefined : (key) => set({ photos: draft.photos.filter((p) => p.uri !== key) })}
+          onPick={locked ? undefined : (fromLibrary) => void addPhoto(!fromLibrary)} />
+      </Card>
+
+      <Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <Ionicons name="flag-outline" size={18} color={colors.primary} />
+          <Text accessibilityRole="header" style={{ fontSize: font.body, fontWeight: "700", color: colors.text }}>{t("note.next")}</Text>
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <Field id="note-task" label={t("note.taskTitle")} editable={!locked} value={draft.taskTitle} onChangeText={(v) => set({ taskTitle: v })} />
+        <DateField id="note-due" label={t("note.remind")} editable={!locked} value={due} onChangeText={setDue} />
+        {!!parseDay(due) && !locked && <RemindChips day={parseDay(due)!} value={draft.taskRemindAt} onChange={(v) => set({ taskRemindAt: v })} />}
+      </Card>
+      {!!draft.customerId && <EarlierNotes key={draft.customerId} customerId={draft.customerId} />}
+    </FormScreen>
   );
 }

@@ -89,7 +89,14 @@
     "empty": "Chưa có hợp đồng nào.",
     "emptyHint": "Tạo hợp đồng đầu tiên để bắt đầu theo dõi.",
     "noLines": "Không có dòng nào trong nhóm này.",
-    "noLinesHint": "Tốt — mọi dòng đều đúng tiến độ."
+    "noLinesHint": "Tốt — mọi dòng đều đúng tiến độ.",
+    "quickFilter": "Lọc nhanh",
+    "soon": "Giao trong 7 ngày",
+    "colFinalDue": "Hạn giao cuối",
+    "linesDelivered": "{{done}}/{{total}} dòng giao đủ",
+    "manyActions": "{{count}} việc · {{reason}}",
+    "emptyAction": "Không có gì cần xử lý. Mọi thứ đang đúng tiến độ.",
+    "ended": "Đã đóng & hủy"
   },
   "contract": {
     "customerRef": "Số của khách",
@@ -650,7 +657,27 @@
     },
     "twoStepRequired": "Tài khoản của bạn cần bật đăng nhập hai bước trước khi dùng Navo. Hãy cài đặt trên bản web (Tài khoản → Đăng nhập hai bước), rồi đăng nhập lại tại đây.",
     "mustChange": "Mật khẩu của bạn do quản trị viên đặt. Hãy đặt mật khẩu của riêng bạn trước khi tiếp tục.",
-    "newLead": "Khách mới"
+    "newLead": "Khách mới",
+    "pageOf": "Trang {{page}}/{{total}}",
+    "noMatch": "Không tìm thấy kết quả phù hợp.",
+    "clearSearch": "Xóa tìm kiếm",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
+    "pickDate": "Chọn ngày trên lịch",
+    "signOutConfirm": "Đăng xuất khỏi Navo trên điện thoại này?",
+    "version": "Phiên bản {{version}}",
+    "settings": "Cài đặt",
+    "stat": {
+      "tasks": "Việc cần làm",
+      "deliveries": "Đợt giao",
+      "arriving": "Hàng sắp về"
+    },
+    "emptySearch": "Không có hợp đồng nào khớp “{{q}}”.",
+    "removePhotoNamed": "Bỏ ảnh: {{name}}",
+    "tripsHint": "Tạm ứng, chi phí và quyết toán",
+    "weekHint": "Kế hoạch và báo cáo tuần",
+    "leadCompany": "Công ty",
+    "leadOpportunity": "Cơ hội"
   },
   "note": {
     "title": "Ghi chú gặp khách",
@@ -1100,5 +1127,16 @@
     "pick": "Chọn ảnh có sẵn",
     "attachOnly": "Chỉ đính kèm ảnh, không đọc",
     "check": "Điền từ ảnh: hãy đối chiếu"
+  },
+  "attnShort": {
+    "delivery_overdue": "Quá hạn giao {{days}} ngày",
+    "delivery_overdue_plan": "Quá hạn giao",
+    "over_delivered": "Giao vượt {{over}} {{unit}}",
+    "stock_short": "Thiếu hàng cho đợt {{date}}",
+    "no_plan": "Chưa có kế hoạch giao",
+    "receipt_overdue": "Hàng về trễ",
+    "over_ordered": "Đặt mua vượt {{over}} {{unit}}",
+    "under_ordered": "Chưa đặt mua đủ",
+    "completed": "Đã giao đủ"
   }
 }

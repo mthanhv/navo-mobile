@@ -20,8 +20,9 @@ export default function TabLayout() {
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.muted,
-      tabBarLabelStyle: { fontSize: 12, fontWeight: "700" },
-      tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.divider },
+      tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+      tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+      tabBarItemStyle: { paddingTop: 4 },
     }}>
       <Tabs.Screen name="index" options={{ title: technician ? t("service.title") : sales ? t("mobile.today") : t("mobile.tabs.overview"), tabBarButtonTestID: "tab-overview", tabBarIcon: ({ color, focused }: { color: ColorValue; focused: boolean }) => <Ionicons name={focused ? "home" : "home-outline"} size={24} color={color} /> }} />
       <Tabs.Screen name="contracts" options={{ title: t("mobile.tabs.contracts"), tabBarButtonTestID: "tab-contracts", tabBarIcon: ({ color, focused }: { color: ColorValue; focused: boolean }) => <Ionicons name={focused ? "document-text" : "document-text-outline"} size={24} color={color} />, href: can("contracts.read") ? undefined : null }} />

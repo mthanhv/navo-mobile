@@ -11,14 +11,82 @@ tasks and photos; creating and confirming documents and money is on the web. Det
 
 ## Run
 
+Run the commands below from `navo-mobile`, unless another directory is shown.
+
+### Initial setup
+
 ```sh
-cp .env.example .env      # set EXPO_PUBLIC_API_URL for your device
 npm install
-npx expo start            # press i for the iOS simulator, a for Android, or scan with Expo Go
+cp .env.example .env      # first time only; keep your existing .env if already configured
 ```
 
-navo-api must be running (`make run` in ../navo-api). Demo sign-in: `tuan@congty.vn` (delivery) or
-`khoa@congty.vn` (sales), password from `make seed`.
+Start the API in a separate terminal (see [API setup](../navo-api/README.md) for database setup):
+
+```sh
+cd ../navo-api
+make run
+```
+
+Demo sign-in: `tuan@congty.vn` (delivery) or `khoa@congty.vn` (sales), using the password
+you supplied to `make seed`.
+
+### iOS simulator (iPhone 12)
+
+Install Xcode on your Mac, open it once to finish setup, and install an iOS simulator runtime
+in Xcode Settings if needed. In `navo-mobile/.env`, use:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://localhost:8080
+```
+
+Build and launch the app on the iPhone 12 simulator:
+
+```sh
+npm run ios -- --device "iPhone 12"
+```
+
+This compiles and installs the native app and starts Metro. If the simulator is missing, open
+**Xcode → Window → Devices and Simulators → Simulators → +** and create an **iPhone 12**
+with an installed compatible iOS runtime. To choose from available devices interactively, run
+`npm run ios -- --device`.
+
+### Real iPhone (local native build)
+
+1. Install Xcode on your Mac and add your Apple account in Xcode Settings. Device builds need
+   a signing team and provisioning profile; see [Xcode signing setup](https://expo.fyi/setup-xcode-signing).
+2. Connect the iPhone by USB, unlock it, and accept **Trust This Computer**. Enable
+   **Settings → Privacy & Security → Developer Mode** on the iPhone when available, then
+   follow the restart and confirmation prompts.
+3. Connect the Mac and iPhone to the same Wi-Fi network. Find the Mac's Wi-Fi IP address in
+   **System Settings → Wi-Fi → Details → TCP/IP**, then set `.env` to that address, for example:
+
+   ```dotenv
+   EXPO_PUBLIC_API_URL=http://192.168.1.20:8080
+   ```
+
+   `localhost` on the iPhone points to the phone itself. The API must listen on an interface
+   reachable from the phone, and the Mac firewall must allow the API (port 8080) and Metro
+   (normally port 8081). Allow local network access on the iPhone if prompted.
+4. Build and launch, selecting the connected iPhone from the list:
+
+   ```sh
+   npm run ios -- --device
+   ```
+
+Keep the API and Metro running during development. After changing `.env`, stop Metro and rerun
+the launch command. Rebuild after adding native dependencies or changing native app configuration.
+See Expo's [local build guide](https://docs.expo.dev/guides/local-app-development/) and
+[iOS Developer Mode guide](https://docs.expo.dev/guides/ios-developer-mode/) for setup details.
+
+### Expo Go and Android
+
+For a quick Expo Go preview, install an Expo Go version compatible with this app's Expo SDK,
+then run `npx expo start`: press `i` for an iOS simulator, `a` for Android, or scan the QR code
+with a real phone. Press `Shift+i` to select an iOS simulator. Expo Go does not include this
+app's custom native plugin configuration; use the native iOS build above to test that behavior.
+
+For the Android emulator, set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080`. A real Android
+phone uses the Mac's LAN IP address, as in the real iPhone instructions above.
 
 ## Check
 

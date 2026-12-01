@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Text, TextInput } from "react-native";
 import { Redirect, Stack } from "expo-router";
 import { api } from "../../lib/api";
 import { useSession } from "../../lib/session";
 import { useT } from "../../lib/i18n";
 import { errorMessage } from "../../lib/errors";
-import { Banner, Body, Button, Card, Loading, Screen, Title, colors } from "../../components/ui";
+import { Banner, Button, Card, EmptyState, FormScreen, Loading, PageHeader, PasswordField, Screen } from "../../components/ui";
 
 /** A password an admin set is temporary: the person chooses their own before anything else. */
 function PasswordChangeRequired() {
@@ -14,7 +13,6 @@ function PasswordChangeRequired() {
   const [v, setV] = useState({ current: "", next: "", repeat: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const input = { borderWidth: 1, borderColor: "#BDBDBD", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: colors.text, backgroundColor: colors.card } as const;
   const save = async () => {
     if (v.next !== v.repeat) { setError(t("account.mismatch")); return; }
     setBusy(true); setError(null);
@@ -25,24 +23,17 @@ function PasswordChangeRequired() {
       setError(errorMessage(t, e)); setBusy(false);
     }
   };
-  const field = (id: keyof typeof v, label: string) => <>
-    <Text nativeID={`pw-${id}-label`} style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{label}</Text>
-    <TextInput testID={`pw-${id}`} accessibilityLabelledBy={`pw-${id}-label`} secureTextEntry autoCapitalize="none" value={v[id]} onChangeText={(x) => setV({ ...v, [id]: x })} style={input} />
-  </>;
   return (
-    <Screen>
-      <Title>{t("invite.mustChangeTitle")}</Title>
+    <FormScreen header={<PageHeader title={t("invite.mustChangeTitle")} subtitle={t("mobile.mustChange")} />}
+      footer={<Button testID="pw-save" label={t("invite.save")} busy={busy} onPress={() => void save()} />}>
+      {error && <Banner tone="red">{error}</Banner>}
       <Card>
-        <Body>{t("mobile.mustChange")}</Body>
-        {error && <Banner tone="red">{error}</Banner>}
-        {field("current", t("invite.temporary"))}
-        {field("next", t("account.new"))}
-        <Body muted size={13}>{t("account.hint")}</Body>
-        {field("repeat", t("account.repeat"))}
-        <Button testID="pw-save" label={t("invite.save")} busy={busy} onPress={() => void save()} />
+        <PasswordField id="pw-current" label={t("invite.temporary")} value={v.current} onChangeText={(x) => setV({ ...v, current: x })} />
+        <PasswordField id="pw-next" label={t("account.new")} hint={t("account.hint")} value={v.next} onChangeText={(x) => setV({ ...v, next: x })} />
+        <PasswordField id="pw-repeat" label={t("account.repeat")} value={v.repeat} onChangeText={(x) => setV({ ...v, repeat: x })} />
       </Card>
-      <Button testID="sign-out" label={t("nav.signOut")} tone="outline" onPress={() => void logout()} />
-    </Screen>
+      <Button testID="sign-out" label={t("nav.signOut")} tone="ghost" icon="log-out-outline" onPress={() => void logout()} />
+    </FormScreen>
   );
 }
 
@@ -51,9 +42,9 @@ function TwoStepRequired() {
   const { t } = useT();
   const { logout } = useSession();
   return (
-    <Screen>
-      <Card><Body>{t("mobile.twoStepRequired")}</Body></Card>
-      <Button testID="sign-out" label={t("nav.signOut")} tone="outline" onPress={() => void logout()} />
+    <Screen header={<PageHeader title={t("login.code")} />}>
+      <EmptyState icon="shield-checkmark-outline" title={t("mobile.twoStepRequired")} />
+      <Button testID="sign-out" label={t("nav.signOut")} tone="outline" icon="log-out-outline" onPress={() => void logout()} />
     </Screen>
   );
 }

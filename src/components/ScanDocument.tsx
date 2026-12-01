@@ -7,7 +7,7 @@ import { ApiError, type LocalFile } from "../lib/api";
 import { keepablePhoto, shrinkPhoto } from "../lib/cardScan";
 import { errorMessage } from "../lib/errors";
 import { useT } from "../lib/i18n";
-import { Body, Card, PhotoButton, colors } from "./ui";
+import { Card, PhotoButton, colors, font, radius } from "./ui";
 
 type Status = "idle" | "reading" | "filled" | "kept" | "nothing" | "offline" | "failed";
 
@@ -64,13 +64,16 @@ export function ScanDocument<R>({ texts, fileName, photo, onPhoto, read, hasValu
   const tone = status === "filled" ? colors.primary : status === "failed" || status === "offline" || status === "nothing" ? colors.warning : colors.textSecondary;
   return (
     <Card style={{ backgroundColor: colors.primaryLight }}>
-      <Body size={14}>{t(canRead ? `${texts}.intro` : `${texts}.introAttach`)}</Body>
+      <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+        <Ionicons name={canRead ? "sparkles-outline" : "camera-outline"} size={20} color={colors.primary} style={{ marginTop: 1 }} />
+        <Text style={{ flex: 1, fontSize: font.small, lineHeight: 20, color: colors.textSecondary }}>{t(canRead ? `${texts}.intro` : `${texts}.introAttach`)}</Text>
+      </View>
       {photo && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Image testID={`${testPrefix}-photo`} source={{ uri: photo.uri }} accessibilityLabel={t(`${texts}.photo`)} style={{ width: 120, height: 72, borderRadius: 8, backgroundColor: colors.card }} resizeMode="cover" />
+          <Image testID={`${testPrefix}-photo`} source={{ uri: photo.uri }} accessibilityLabel={t(`${texts}.photo`)} style={{ width: 120, height: 72, borderRadius: radius.sm, backgroundColor: colors.card }} resizeMode="cover" />
           {!reading && (
             <Pressable accessibilityRole="button" testID={`${testPrefix}-remove`} onPress={() => { onPhoto(null); setStatus("idle"); }} style={{ minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: colors.primary, fontSize: 15, fontWeight: "600" }}>{t(`${texts}.remove`)}</Text>
+              <Text style={{ color: colors.primary, fontSize: font.small, fontWeight: "600" }}>{t(`${texts}.remove`)}</Text>
             </Pressable>
           )}
         </View>
@@ -86,7 +89,7 @@ export function ScanDocument<R>({ texts, fileName, photo, onPhoto, read, hasValu
       {status !== "idle" && (
         <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
           <Ionicons name={status === "filled" || status === "kept" ? "checkmark-circle-outline" : status === "reading" ? "hourglass-outline" : "alert-circle-outline"} size={18} color={tone} style={{ marginTop: 1 }} />
-          <Text testID={`${testPrefix}-status`} style={{ flex: 1, fontSize: 14.5, color: tone }}>
+          <Text testID={`${testPrefix}-status`} style={{ flex: 1, fontSize: font.small, lineHeight: 20, color: tone }}>
             {status === "failed" ? `${failure} ${t(`${texts}.failed`)}` : t(`${texts}.${status}`)}
           </Text>
         </View>

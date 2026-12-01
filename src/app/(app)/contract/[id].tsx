@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useT } from "../../../lib/i18n";
@@ -7,7 +7,7 @@ import { useSession } from "../../../lib/session";
 import { useApi } from "../../../lib/useApi";
 import { formatDate, formatDecimal, formatMoney } from "../../../lib/format";
 import type { Contract, Documents } from "../../../lib/types";
-import { Body, Button, Card, DataFreshness, FlagPill, Loading, Pill, Progress, Screen, colors } from "../../../components/ui";
+import { AppHeader, Card, DataFreshness, EmptyState, FlagPill, IconButton, ListSkeleton, Meta, Pill, Progress, Screen, Segmented, colors, font, radius, space } from "../../../components/ui";
 
 type Seg = "lines" | "pos" | "dos";
 
@@ -22,114 +22,127 @@ export default function ContractScreen() {
   const n = (v: string) => formatDecimal(v, lang);
   const c = contract.data;
   const reload = () => { contract.reload(); docs.reload(); };
+  const note = () => c && router.push({ pathname: "/(app)/note", params: { customer: c.customer_id, contract: c.id } });
 
   const header = (
-    <View style={{ backgroundColor: colors.card, paddingHorizontal: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.divider, gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="chevron-back" size={26} color={colors.primary} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: "800", color: colors.text }}>{c?.number ?? c?.draft_number ?? ""}</Text>
-          <Text numberOfLines={1} style={{ fontSize: 13.5, color: colors.textSecondary }}>{c ? `${c.customer_name} · ${t(`status.${c.status}`)}` : ""}</Text>
-        </View>
-      </View>
+    <AppHeader title={c?.number ?? c?.draft_number ?? ""} subtitle={c ? `${c.customer_name} · ${t(`status.${c.status}`)}` : undefined} backLabel={t("common.close")} onBack={() => router.back()}
+      right={c && can("contracts.write") ? <IconButton testID="contract-note" icon="create-outline" label={t("mobile.quickNote")} onPress={() => void note()} /> : undefined}>
       {c && (
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: space.md }}>
           {[[t("mobile.fact.value"), c.value ? formatMoney(c.value, c.currency, lang) : "—"], [t("mobile.fact.finalDue"), formatDate(c.final_due_on) || "—"], [t("mobile.fact.owner"), c.owner_name]].map(([label, value]) => (
-            <View key={label} style={{ flex: 1 }}>
+            <View key={label} style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
-              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{value}</Text>
+              <Text numberOfLines={1} style={{ fontSize: font.small + 1, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] }}>{value}</Text>
             </View>
           ))}
         </View>
       )}
       {c?.summary && (
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          {[[t("contract.stepOrder"), c.summary.fully_ordered], [t("contract.stepReceive"), c.summary.fully_received], [t("contract.stepDeliver"), c.summary.fully_delivered]].map(([label, done]) => (
-            <View key={String(label)} style={{ flex: 1, padding: 8, borderRadius: 10, backgroundColor: colors.primaryLight, alignItems: "center" }}>
-              <Text style={{ fontSize: 12, fontWeight: "600", color: colors.textSecondary }}>{label}</Text>
-              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.primary }}>{done}/{c.summary?.lines}</Text>
-            </View>
-          ))}
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          {([[t("contract.stepOrder"), c.summary.fully_ordered, "cart-outline"], [t("contract.stepReceive"), c.summary.fully_received, "download-outline"], [t("contract.stepDeliver"), c.summary.fully_delivered, "car-outline"]] as const).map(([label, done, icon]) => {
+            const all = done === c.summary?.lines && done > 0;
+            return (
+              <View key={label} accessible accessibilityLabel={`${label}: ${done}/${c.summary?.lines}`} style={{ flex: 1, padding: space.sm, borderRadius: radius.md, backgroundColor: all ? colors.successLight : colors.background, gap: 2 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Ionicons name={all ? "checkmark-circle" : icon} size={14} color={all ? colors.success : colors.muted} />
+                  <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "600", color: colors.textSecondary }}>{label}</Text>
+                </View>
+                <Text style={{ fontSize: font.body, fontWeight: "800", color: all ? colors.success : colors.text, fontVariant: ["tabular-nums"] }}>{done}/{c.summary?.lines}</Text>
+              </View>
+            );
+          })}
         </View>
       )}
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, backgroundColor: colors.background, borderRadius: 12 }}>
-        {([["lines", t("mobile.segLines")], ["pos", t("mobile.segPOs")], ["dos", t("mobile.segDOs")]] as [Seg, string][]).map(([key, label]) => (
-          <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: seg === key }} onPress={() => setSeg(key)}
-            style={{ flex: 1, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: seg === key ? colors.card : "transparent" }}>
-            <Text style={{ fontWeight: "700", fontSize: 14.5, color: seg === key ? colors.primary : colors.textSecondary }}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
+      <Segmented value={seg} onChange={setSeg} items={[
+        { key: "lines", label: t("mobile.segLines"), count: c?.lines?.length },
+        { key: "pos", label: t("mobile.segPOs"), count: docs.data?.purchase_orders.length },
+        { key: "dos", label: t("mobile.segDOs"), count: docs.data?.delivery_orders.length },
+      ]} />
+    </AppHeader>
   );
 
   return (
     <Screen header={header} refreshing={contract.refreshing} onRefresh={reload}>
       <DataFreshness {...contract} onRetry={reload} />
-      {contract.loading && !c && <Loading />}
+      {contract.loading && !c && <ListSkeleton />}
       {c && seg === "lines" && c.lines?.map((l) => (
         <Card key={l.contract_line_id}>
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-            <View style={{ flex: 1 }}><Body muted size={13}>{t("contracts.colLine")} {l.line_no}</Body><Body bold size={16}>{l.name_on_contract}</Body></View>
+          <View style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start" }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Meta>{t("contracts.colLine")} {l.line_no}</Meta>
+              <Text style={{ fontSize: font.body, fontWeight: "700", color: colors.text }}>{l.name_on_contract}</Text>
+            </View>
             <FlagPill flag={l.flags[0]} />
           </View>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-            <Body muted size={14}>{t("mobile.stillToDeliver")}</Body>
-            <Text style={{ fontSize: 22, fontWeight: "800", color: colors.text }}>{n(l.remaining)}</Text>
-            <Body muted size={14}>/ {n(l.contract_quantity)} {l.unit}</Body>
+            <Meta>{t("mobile.stillToDeliver")}</Meta>
+            <Text style={{ fontSize: font.headline - 2, fontWeight: "800", color: colors.text, fontVariant: ["tabular-nums"] }}>{n(l.remaining)}</Text>
+            <Meta>/ {n(l.contract_quantity)} {l.unit}</Meta>
           </View>
           <Progress delivered={l.delivered} received={l.received} total={l.contract_quantity} />
-          <Body muted size={13.5}>{t("line.delivered")} {n(l.delivered)} · {t("line.available")} {n(l.available)} · {t("line.ordered")} {n(l.ordered)}</Body>
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 8, flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Body muted size={13}>{t("mobile.nextDelivery")}</Body>
-              {l.next_delivery
-                ? <Pill tone="blue" dashed={l.next_delivery.firmness === "tentative"}>{formatDate(l.next_delivery.planned_on)} · {t(`status.${l.next_delivery.firmness}`)}</Pill>
-                : l.remaining === "0" ? <Body>—</Body> : <Pill tone="amber">{t("contract.noPlan")}</Pill>}
-              <Body muted size={13}>{t("mobile.owner", { name: l.owner_name })}</Body>
-            </View>
-
+          <Meta>{t("line.delivered")} {n(l.delivered)} · {t("line.available")} {n(l.available)} · {t("line.ordered")} {n(l.ordered)}</Meta>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: space.sm, marginTop: 2, flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
+            <Meta>{t("mobile.nextDelivery")}</Meta>
+            {l.next_delivery
+              ? <Pill tone="blue" icon="calendar-outline" dashed={l.next_delivery.firmness === "tentative"}>{formatDate(l.next_delivery.planned_on)} · {t(`status.${l.next_delivery.firmness}`)}</Pill>
+              : l.remaining === "0" ? <Meta>—</Meta> : <Pill tone="amber" icon="calendar-clear-outline">{t("contract.noPlan")}</Pill>}
+            <View style={{ flex: 1 }} />
+            <Meta>{l.owner_name}</Meta>
           </View>
         </Card>
       ))}
+      {c && seg !== "lines" && (
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-start" }}>
+          <Ionicons name="information-circle-outline" size={16} color={colors.muted} style={{ marginTop: 2 }} />
+          <View style={{ flex: 1 }}><Meta>{seg === "pos" ? t("mobile.poMeaning") : t("mobile.doMeaning")}</Meta></View>
+        </View>
+      )}
+      {c && seg !== "lines" && <DataFreshness {...docs} onRetry={docs.reload} hideTime />}
+      {c && seg !== "lines" && docs.loading && !docs.data && <ListSkeleton rows={2} />}
       {c && seg === "pos" && (
         <>
-          <DataFreshness {...docs} onRetry={docs.reload} />
-          {docs.loading && !docs.data && <Loading />}
-          <Body muted size={13.5}>{t("mobile.poMeaning")}</Body>
-          {docs.data?.purchase_orders.length === 0 && <Card><Body muted>{t("docs.none")}</Body></Card>}
+          {docs.data?.purchase_orders.length === 0 && <EmptyState compact icon="cube-outline" title={t("docs.none")} />}
           {docs.data?.purchase_orders.map((po) => (
             <Card key={po.id}>
-              <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><Pill tone="blue">{t("mobile.poLabel")}</Pill><Body bold>{po.number}</Body></View>
-              <Body>{po.supplier_name}{po.pic_name ? ` · ${t("po.picIs", { name: po.pic_name })}` : ""}</Body>
-              {po.lines.map((pl) => <Body key={pl.id} muted size={13.5}>{t("contracts.colLine")} {pl.contract_line_no} · {t("docs.receivedOf", { received: n(pl.received), ordered: n(pl.quantity) })} {pl.unit}{pl.expected_on ? ` · ETA ${formatDate(pl.expected_on)}` : ""}</Body>)}
-              <Pill tone={po.status === "confirmed" ? (po.fully_received ? "green" : "blue") : "gray"}>{t(`status.${po.status}`)}</Pill>
+              <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
+                <Pill tone="blue" icon="cube-outline">{t("mobile.poLabel")}</Pill>
+                <Text style={{ flex: 1, fontSize: font.body, fontWeight: "700", color: colors.text }}>{po.number}</Text>
+                <Pill tone={po.status === "confirmed" ? (po.fully_received ? "green" : "blue") : "gray"} icon={po.fully_received ? "checkmark-circle" : undefined}>{t(`status.${po.status}`)}</Pill>
+              </View>
+              <Text style={{ fontSize: font.small + 1, color: colors.textSecondary }}>{po.supplier_name}{po.pic_name ? ` · ${t("po.picIs", { name: po.pic_name })}` : ""}</Text>
+              {po.lines.map((pl) => (
+                <View key={pl.id} style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 6 }}>
+                  <Meta>{t("contracts.colLine")} {pl.contract_line_no} · {t("docs.receivedOf", { received: n(pl.received), ordered: n(pl.quantity) })} {pl.unit}{pl.expected_on ? ` · ETA ${formatDate(pl.expected_on)}` : ""}</Meta>
+                </View>
+              ))}
             </Card>
           ))}
         </>
       )}
       {c && seg === "dos" && (
         <>
-          <Body muted size={13.5}>{t("mobile.doMeaning")}</Body>
-          <DataFreshness {...docs} onRetry={docs.reload} />
-          {docs.loading && !docs.data && <Loading />}
-          {docs.data?.delivery_orders.length === 0 && <Card><Body muted>{t("docs.none")}</Body></Card>}
+          {docs.data?.delivery_orders.length === 0 && <EmptyState compact icon="car-outline" title={t("docs.none")} />}
           {docs.data?.delivery_orders.map((d) => (
             <Card key={d.id}>
-              <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><Pill tone="green">{t("mobile.doLabel")}</Pill><Body bold>{d.number}</Body></View>
-              {d.delivery_address && <Body muted size={13.5}>{t("do.addressIs", { address: d.delivery_address })}</Body>}
-              {d.lines.map((dl) => <Body key={dl.contract_line_id} muted size={13.5}>{t("contracts.colLine")} {dl.contract_line_no} · {n(dl.quantity)}</Body>)}
+              <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
+                <Pill tone="green" icon="car-outline">{t("mobile.doLabel")}</Pill>
+                <Text style={{ flex: 1, fontSize: font.body, fontWeight: "700", color: colors.text }}>{d.number}</Text>
+              </View>
+              {d.delivery_address && <Meta>{t("do.addressIs", { address: d.delivery_address })}</Meta>}
+              {d.lines.map((dl) => <Meta key={dl.contract_line_id}>{t("contracts.colLine")} {dl.contract_line_no} · {n(dl.quantity)}</Meta>)}
               {d.status === "confirmed"
-                ? <Pill tone="green">✓ {t("docs.deliveredOn", { date: formatDate(d.delivered_on) })}</Pill>
-                : d.planned_on ? <Pill tone="blue" dashed={d.firmness === "tentative"}>{formatDate(d.planned_on)} · {t(`status.${d.firmness}`)}</Pill> : <Pill tone="gray">{t("docs.noDate")}</Pill>}
+                ? <Pill tone="green" icon="checkmark-circle">{t("docs.deliveredOn", { date: formatDate(d.delivered_on) })}</Pill>
+                : d.planned_on ? <Pill tone="blue" icon="calendar-outline" dashed={d.firmness === "tentative"}>{formatDate(d.planned_on)} · {t(`status.${d.firmness}`)}</Pill> : <Pill tone="gray">{t("docs.noDate")}</Pill>}
             </Card>
           ))}
         </>
       )}
-      {c && can("contracts.write") && <Button label={t("mobile.quickNote")} tone="outline" onPress={() => router.push({ pathname: "/(app)/note", params: { customer: c.customer_id, contract: c.id } })} testID="contract-note" />}
-      {c && <Body muted size={12.5}>{t("mobile.webOnly")}</Body>}
+      {c && (
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", marginTop: space.sm }}>
+          <Ionicons name="desktop-outline" size={14} color={colors.subtle} />
+          <Text style={{ fontSize: font.caption, color: colors.subtle }}>{t("mobile.webOnly")}</Text>
+        </View>
+      )}
     </Screen>
   );
 }
