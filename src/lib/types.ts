@@ -62,6 +62,8 @@ export type Contract = {
   signed_on: string | null;
   owner_id: string;
   owner_name: string;
+  /** Detail only: the people on the contract besides its owner (helping sales, after sales). */
+  team?: { user_id: string; name: string; function: "sales" | "after_sales" }[];
   version: number;
   delivery_location: string | null;
   /** Omitted for people without sales-price access (delivery). */

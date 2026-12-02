@@ -42,7 +42,8 @@
     "accounting": "Kế toán",
     "admin": "Quản trị",
     "sales_manager": "Quản lý kinh doanh",
-    "technician": "Kỹ thuật viên"
+    "technician": "Kỹ thuật viên",
+    "after_sales": "Hậu mãi"
   },
   "login": {
     "title": "Đăng nhập Navo",
@@ -1143,5 +1144,9 @@
   "reference": {
     "label": "Số tham chiếu",
     "shown": "Số TC {{ref}}"
+  },
+  "team": {
+    "sales": "Sales hỗ trợ",
+    "after_sales": "Hậu mãi"
   }
 }

@@ -42,7 +42,8 @@
     "accounting": "Accounting",
     "admin": "Admin",
     "sales_manager": "Sales manager",
-    "technician": "Technician"
+    "technician": "Technician",
+    "after_sales": "After sales"
   },
   "login": {
     "title": "Sign in to Navo",
@@ -1147,5 +1148,9 @@
   "reference": {
     "label": "Reference no.",
     "shown": "Ref {{ref}}"
+  },
+  "team": {
+    "sales": "Helping sales",
+    "after_sales": "After sales"
   }
 }

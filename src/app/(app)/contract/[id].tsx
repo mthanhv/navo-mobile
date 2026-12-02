@@ -37,6 +37,11 @@ export default function ContractScreen() {
           ))}
         </View>
       )}
+      {/* The people on the contract besides its owner (same wording as the web's "Người phụ trách"). */}
+      {c && (["after_sales", "sales"] as const).map((fn) => {
+        const names = (c.team ?? []).filter((m) => m.function === fn).map((m) => m.name).join(", ");
+        return names ? <Text key={fn} testID={`contract-team-${fn}`} style={{ fontSize: 12, color: colors.muted }}>{t(`team.${fn}`)}: <Text style={{ color: colors.text, fontWeight: "600" }}>{names}</Text></Text> : null;
+      })}
       {c?.summary && (
         <View style={{ flexDirection: "row", gap: space.sm }}>
           {([[t("contract.stepOrder"), c.summary.fully_ordered, "cart-outline"], [t("contract.stepReceive"), c.summary.fully_received, "download-outline"], [t("contract.stepDeliver"), c.summary.fully_delivered, "car-outline"]] as const).map(([label, done, icon]) => {
