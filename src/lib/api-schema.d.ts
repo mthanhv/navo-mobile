@@ -334,7 +334,10 @@ export interface paths {
         delete: operations["deleteContact"];
         options?: never;
         head?: never;
-        /** id (the whole contact is sent) */
+        /**
+         * id (the whole contact is sent)
+         * @description A person on either side (customer or supplier); the response says which in `side`.
+         */
         patch: operations["updateContact"];
         trace?: never;
     };
@@ -8380,7 +8383,10 @@ export interface operations {
     };
     getOrganization: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Whose side: customer or supplier. Customers (with leads) and suppliers are kept apart; a company that is both has one id and two lists of people. Default: the customer side when the company has one. */
+                side?: "customer" | "supplier";
+            };
             header?: never;
             path: {
                 id: string;
@@ -8432,7 +8438,10 @@ export interface operations {
     };
     listContacts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Whose side: customer or supplier. Customers (with leads) and suppliers are kept apart; a company that is both has one id and two lists of people. Default: the customer side when the company has one. */
+                side?: "customer" | "supplier";
+            };
             header?: never;
             path: {
                 id: string;
@@ -8455,7 +8464,10 @@ export interface operations {
     };
     createContact: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Whose side: customer or supplier. Customers (with leads) and suppliers are kept apart; a company that is both has one id and two lists of people. Default: the customer side when the company has one. */
+                side?: "customer" | "supplier";
+            };
             header?: {
                 /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
