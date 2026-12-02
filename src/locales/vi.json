@@ -555,7 +555,8 @@
     "above_requested": "Không lớn hơn số xin.",
     "before_start": "Phải từ ngày bắt đầu trở đi.",
     "not_po_pic": "Chỉ chọn người bán hàng, quản lý kinh doanh, giao nhận hoặc quản trị đang hoạt động.",
-    "not_owner_candidate": "Chỉ chọn người bán hàng, quản lý kinh doanh hoặc quản trị đang hoạt động."
+    "not_owner_candidate": "Chỉ chọn người bán hàng, quản lý kinh doanh hoặc quản trị đang hoạt động.",
+    "bank_account": "Số tài khoản gồm 4–30 chữ số hoặc chữ cái."
   },
   "mobile": {
     "tabs": {

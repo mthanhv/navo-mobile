@@ -555,7 +555,8 @@
     "above_requested": "Not more than requested.",
     "before_start": "Must be on or after the start date.",
     "not_po_pic": "Choose an active salesperson, sales manager, delivery person or admin.",
-    "not_owner_candidate": "Choose an active salesperson, sales manager or admin."
+    "not_owner_candidate": "Choose an active salesperson, sales manager or admin.",
+    "bank_account": "An account number has 4–30 digits or letters."
   },
   "mobile": {
     "tabs": {
