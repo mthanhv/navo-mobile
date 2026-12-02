@@ -10,7 +10,8 @@ describe("role screens", () => {
   });
   it("only a plain salesperson goes without the Orders tab", () => {
     expect(showsOrdersTab(["sales"])).toBe(false);
-    for (const r of ["sales_manager", "delivery", "accounting", "admin"]) expect(showsOrdersTab([r])).toBe(true);
+    for (const r of ["sales_manager", "after_sales", "delivery", "accounting", "admin"]) expect(showsOrdersTab([r])).toBe(true);
+    expect(homeIsToday(["after_sales"])).toBe(false);
   });
   it("technicians start on their visits; planners keep their home", () => {
     const perms = (list: string[]) => (p: string) => list.includes(p);
