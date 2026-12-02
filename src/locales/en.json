@@ -1143,5 +1143,9 @@
     "over_ordered": "Ordered {{over}} {{unit}} over",
     "under_ordered": "Not fully ordered",
     "completed": "Fully delivered"
+  },
+  "reference": {
+    "label": "Reference no.",
+    "shown": "Ref {{ref}}"
   }
 }

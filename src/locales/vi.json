@@ -1139,5 +1139,9 @@
     "over_ordered": "Đặt mua vượt {{over}} {{unit}}",
     "under_ordered": "Chưa đặt mua đủ",
     "completed": "Đã giao đủ"
+  },
+  "reference": {
+    "label": "Số tham chiếu",
+    "shown": "Số TC {{ref}}"
   }
 }

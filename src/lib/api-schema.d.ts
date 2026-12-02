@@ -836,6 +836,23 @@ export interface paths {
         patch: operations["updateDeliveryOrder"];
         trace?: never;
     };
+    "/api/v1/delivery-orders/{id}/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set or clear the user's own reference on a delivery order (any status but cancelled; version required). */
+        post: operations["setDeliveryOrderReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-orders/{id}/cancel": {
         parameters: {
             query?: never;
@@ -1104,8 +1121,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** kind/commit (multipart "file", form "file_hash"): re-checks */
+        /**
+         * kind/commit (multipart "file", form "file_hash"): re-checks
+         * @description Re-checks every row inside one transaction, creates the "new" rows and updates the rows carrying a Navo ID (outcome "update").
+         */
         post: operations["commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{kind}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * kind/export: every customer/supplier or product in the import layout, with its ID
+         * @description An Excel file in the import template's layout; a row with an ID imported back updates that record. Needs partners.write (partners) or catalog.write (products); at most 5000 records.
+         */
+        get: operations["exportImport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1813,7 +1853,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * A customer's or supplier's page.
+         * @description The partner with its company details and contact summary, plus stats: contracts active/draft/ended (the caller's own for a salesperson), active_value per currency (sales_price.read only), quotations_open (contracts.write, customers), purchase_orders_open (suppliers), last_activity_at.
+         */
+        get: operations["getOrganization"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3212,6 +3256,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{id}/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set or clear the user's own reference on a purchase order (any status but cancelled; version required). */
+        post: operations["setPurchaseOrderReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts/{id}/owner": {
         parameters: {
             query?: never;
@@ -3223,6 +3284,783 @@ export interface paths {
         put?: never;
         /** A sales manager or admin hands a signed, closed or cancelled contract to another person in charge (version required, note kept in history). */
         post: operations["changeContractOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/payment-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A purchase order's payment plan: its value including VAT and its terms with paid, requested and derived status. */
+        get: operations["listPOTerms"];
+        put?: never;
+        /** Add a payment term (fixed date, or days after an event recorded by hand); all terms stay within the order's value including VAT. */
+        post: operations["createPOTerm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/po-payment-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The supplier payment schedule across orders: view=open (confirmed, not fully paid) or all. */
+        get: operations["listOpenPOTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/po-payment-terms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a term while nothing was requested or paid on it. */
+        delete: operations["deletePOTerm"];
+        options?: never;
+        head?: never;
+        /** Change a term while nothing was requested or paid on it. */
+        patch: operations["updatePOTerm"];
+        trace?: never;
+    };
+    "/api/v1/po-payment-terms/{id}/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the event a manual term waits for (its due date is that day + days_after). */
+        post: operations["triggerPOTerm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/po-payment-terms/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a wrongly recorded event while no money was asked for or paid on the term. */
+        post: operations["resetPOTerm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/po-payment-terms/{id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to pay (part of) what is open on a term of a confirmed order (đề nghị thanh toán). */
+        post: operations["createPaymentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment requests: status=pending|approved|decided|all, purchase_order_id. */
+        get: operations["listPaymentRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-requests/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject (note required) someone else's payment request. */
+        post: operations["decidePaymentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-requests/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a request that is not paid (the requester or accounting). */
+        post: operations["withdrawPaymentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-requests/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the supplier payment (PV) for an approved request; it goes onto the order's supplier invoice when there is one. */
+        post: operations["payPaymentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan work ahead (visit, call, task…) with a time of day, a place or online, and a reminder. */
+        post: operations["createPlannedActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Drop one's own planned work. */
+        delete: operations["cancelPlannedActivity"];
+        options?: never;
+        head?: never;
+        /** Change one's own planned work; a changed reminder time is sent again. */
+        patch: operations["updatePlannedActivity"];
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remind again in N minutes (5 to 7 days). */
+        post: operations["snoozeActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One's planned work dated, and work done, between from and to. */
+        get: operations["listMyActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One's planned work whose reminder time has come, and what is planned for today or overdue. */
+        get: operations["myReminders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** This phone receives the caller's reminders (Expo push token). */
+        post: operations["registerPushToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push-tokens/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop pushing to this phone. */
+        delete: operations["removePushToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reminder-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How reminders reach the caller (app, zalo, email, push) and how many phones are registered. */
+        get: operations["reminderSettings"];
+        /** Choose the reminder channels. */
+        put: operations["updateReminderSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's weekly report (week=2026-W48, default this week), created and filled from activities the first time. */
+        get: operations["myWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Excel in the team's sheet layout: week, owner_id (a reviewer may pass all). */
+        get: operations["exportWeeklyReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone who sells and their report's status for the week (missing included). */
+        get: operations["teamWeeklyReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One report (its owner or a reviewer). */
+        get: operations["getWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** The week's summary. */
+        patch: operations["updateWeeklyReport"];
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add activities logged or planned since the report was opened. */
+        post: operations["refreshWeeklyReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a line; a plan line creates its planned activity. */
+        post: operations["addWeeklyReportLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the report (blank lines dropped); still editable until reviewed. */
+        post: operations["submitWeeklyReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comment per line and on the report; done marks it reviewed. Never one's own. */
+        post: operations["reviewWeeklyReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-report-lines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a line; removing a plan line cancels its planned work. */
+        delete: operations["deleteWeeklyReportLine"];
+        options?: never;
+        head?: never;
+        /** Change a line; a plan line's planned activity follows it. */
+        patch: operations["updateWeeklyReportLine"];
+        trace?: never;
+    };
+    "/api/v1/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active warehouses (the default first). */
+        get: operations["listWarehouses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products with stock on hand, what open contracts still need (uncovered) and, with purchase costs, average cost and value: view=in_stock|needed|all, q, warehouse_id, page. */
+        get: operations["listStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A product's stock per warehouse and its stock card (moves, newest first). */
+        get: operations["productStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-docs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The stock journal: kind, period=YYYY-MM. */
+        get: operations["listStockDocs"];
+        put?: never;
+        /** Goods in (with cost) or a stock count (each product set to what was counted). */
+        post: operations["createStockDoc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-docs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One stock document. */
+        get: operations["getStockDoc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-docs/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a stock document with a reason (never below zero, never delivered goods). */
+        post: operations["reverseStockDoc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract-lines/{id}/from-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The line takes goods from company stock instead of buying them (counted as ordered and received). */
+        post: operations["takeFromStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract-lines/{id}/to-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goods the line holds and no longer needs go back to company stock. */
+        post: operations["returnToStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per kind of record, the document kinds it may hold and which are required or optional. */
+        get: operations["documentRequirements"];
+        /** Replace the document requirements (kinds left out are not needed). */
+        put: operations["updateDocumentRequirements"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manufacturers with their suppliers and primary distributor: q, supplier_id. */
+        get: operations["listManufacturers"];
+        put?: never;
+        /** Add a manufacturer with the suppliers selling it (one primary). */
+        post: operations["createManufacturer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One manufacturer. */
+        get: operations["getManufacturer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a manufacturer and its suppliers (renaming renames it on its products). */
+        patch: operations["updateManufacturer"];
+        trace?: never;
+    };
+    "/api/v1/activities/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activities across customers and leads: view=todo|done, who=mine|team (team for managers), owner_id, kind, q, from, to, page; counts of overdue/today/upcoming planned work. */
+        get: operations["activityFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give someone's planned work to another salesperson (sales manager). */
+        post: operations["assignActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Built-in document kinds usable in requirement rules, then the company's own. */
+        get: operations["documentKinds"];
+        put?: never;
+        /** Add a company document type (stable code x_… made from the name). */
+        post: operations["createDocumentKind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-kinds/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a company document type no file or rule uses (document_kind_in_use otherwise). */
+        delete: operations["deleteDocumentKind"];
+        options?: never;
+        head?: never;
+        /** Rename a company document type, stop it (leaves the rules) or use it again. */
+        patch: operations["updateDocumentKind"];
+        trace?: never;
+    };
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The audit log, newest first, with filters (audit.read). Money is shown only to who may see it elsewhere. */
+        get: operations["auditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People and kinds of record present in the log (for the filters). */
+        get: operations["auditLogFacets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The filtered log as an Excel file (at most 10,000 entries). */
+        get: operations["exportAuditLogs"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3551,6 +4389,357 @@ export interface components {
             settlement_status: "not_advanced" | "to_settle" | "overdue" | "employee_owed" | "settled" | "cancelled";
             expenses?: components["schemas"]["TripExpense"][];
             cash?: components["schemas"]["TripCash"][];
+        };
+        POTerm: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            purchase_order_id: string;
+            po_number: string;
+            po_status: string;
+            /** Format: uuid */
+            contract_id: string;
+            contract_number: string | null;
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_name: string;
+            currency: string;
+            seq: number;
+            name: string;
+            percent: string | null;
+            amount: string;
+            /** @enum {string} */
+            trigger: "date" | "manual";
+            fixed_due_on: string | null;
+            days_after: number;
+            triggered_on: string | null;
+            trigger_note: string | null;
+            due_on: string | null;
+            paid: string;
+            requested: string;
+            open: string;
+            /** @enum {string} */
+            status: "planned" | "due" | "overdue" | "requested" | "partly_paid" | "paid";
+            days_late?: number;
+            editable: boolean;
+            version: number;
+        };
+        POTermsSummary: {
+            /** Format: uuid */
+            purchase_order_id: string;
+            currency: string;
+            total_with_vat: string;
+            planned: string;
+            paid: string;
+            terms: components["schemas"]["POTerm"][];
+        };
+        PaymentRequest: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: uuid */
+            po_term_id: string;
+            term_name: string;
+            /** Format: uuid */
+            purchase_order_id: string;
+            po_number: string;
+            /** Format: uuid */
+            contract_id: string;
+            contract_number: string | null;
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_name: string;
+            currency: string;
+            amount: string;
+            term_amount: string;
+            due_on: string | null;
+            needed_by: string | null;
+            method_hint: string | null;
+            note: string | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "withdrawn" | "paid";
+            /** Format: uuid */
+            requested_by: string;
+            requested_by_name: string;
+            /** Format: date-time */
+            requested_at: string;
+            decided_by_name: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            decision_note: string | null;
+            /** Format: uuid */
+            payment_id: string | null;
+            payment_number: string | null;
+            can_decide: boolean;
+            can_pay: boolean;
+            can_withdraw: boolean;
+        };
+        WeeklyReportLine: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            section: "done" | "plan";
+            day: string;
+            /** Format: uuid */
+            organization_id: string | null;
+            organization_name: string | null;
+            is_lead: boolean;
+            address: string | null;
+            desk_phone: string | null;
+            /** Format: uuid */
+            contact_id: string | null;
+            contact_name: string | null;
+            mobile: string | null;
+            email: string | null;
+            work: string;
+            /** @enum {string|null} */
+            time_slot: "morning" | "afternoon" | "all_day" | null;
+            location: string | null;
+            online: boolean;
+            note: string | null;
+            /** Format: uuid */
+            activity_id: string | null;
+            activity_kind: string | null;
+            /** @enum {string} */
+            outcome?: "done" | "moved" | "not_done" | "removed";
+            moved_to?: string;
+            manager_comment: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        WeeklyReport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            owner_id: string;
+            owner_name: string;
+            week: string;
+            label: string;
+            week_start: string;
+            week_end: string;
+            next_start: string;
+            next_end: string;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "reviewed";
+            summary: string | null;
+            /** Format: date-time */
+            due_at: string;
+            late: boolean;
+            /** Format: date-time */
+            submitted_at: string | null;
+            reviewed_by_name: string | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            review_note: string | null;
+            version: number;
+            done: components["schemas"]["WeeklyReportLine"][];
+            plan: components["schemas"]["WeeklyReportLine"][];
+            last_plan: components["schemas"]["WeeklyReportLine"][];
+            can_edit: boolean;
+            can_review: boolean;
+        };
+        WeeklyTeamMember: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            /** Format: uuid */
+            report_id: string | null;
+            /** @enum {string} */
+            status: "missing" | "draft" | "submitted" | "reviewed";
+            done: number;
+            plan: number;
+            /** Format: date-time */
+            submitted_at: string | null;
+            late: boolean;
+        };
+        WeeklyTeam: {
+            week: string;
+            label: string;
+            week_start: string;
+            week_end: string;
+            /** Format: date-time */
+            due_at: string;
+            members: components["schemas"]["WeeklyTeamMember"][];
+        };
+        Warehouse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            address: string | null;
+            is_default: boolean;
+        };
+        StockItem: {
+            /** Format: uuid */
+            product_id: string;
+            code: string;
+            name: string;
+            unit: string;
+            manufacturer: string | null;
+            on_hand: string;
+            uncovered: string;
+            avg_cost?: string;
+            value?: string;
+            last_move_on: string | null;
+        };
+        StockDoc: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** @enum {string} */
+            kind: "in" | "issue" | "return" | "count";
+            /** @enum {string} */
+            status: "confirmed" | "reversed";
+            doc_date: string;
+            warehouse: string;
+            supplier_name: string | null;
+            /** Format: uuid */
+            contract_id: string | null;
+            contract_number: string | null;
+            reference: string | null;
+            note: string | null;
+            reverse_reason: string | null;
+            created_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+            lines: {
+                /** Format: uuid */
+                product_id: string;
+                product_code: string;
+                product_name: string;
+                unit: string;
+                quantity: string;
+                unit_cost?: string;
+                line_no: number | null;
+            }[];
+        };
+        StockMove: {
+            /** Format: uuid */
+            doc_id: string;
+            number: string;
+            kind: string;
+            status: string;
+            doc_date: string;
+            warehouse: string;
+            quantity: string;
+            unit_cost?: string;
+            /** Format: uuid */
+            contract_id: string | null;
+            contract_number: string | null;
+            line_no: number | null;
+            supplier_name: string | null;
+            reference: string | null;
+            note: string | null;
+            created_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The move belongs to a contract the caller may not see; its id and number are withheld. */
+            other_contract?: boolean;
+        };
+        ProductStock: {
+            /** Format: uuid */
+            product_id: string;
+            name: string;
+            code: string;
+            unit: string;
+            on_hand: string;
+            uncovered: string;
+            avg_cost?: string;
+            warehouses: {
+                /** Format: uuid */
+                warehouse_id: string;
+                code: string;
+                name: string;
+                on_hand: string;
+            }[];
+            moves: components["schemas"]["StockMove"][];
+        };
+        DocumentRequirement: {
+            owner_type: string;
+            doc_kind: string;
+            /** @enum {string} */
+            level: "required" | "optional";
+        };
+        DocumentRequirementEntity: {
+            owner_type: string;
+            kinds: string[];
+            items: components["schemas"]["DocumentRequirement"][];
+        };
+        MakerSupplier: {
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_name: string;
+            supplier_code: string | null;
+            is_primary: boolean;
+            role: string | null;
+            note: string | null;
+        };
+        Manufacturer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code: string | null;
+            country: string | null;
+            website: string | null;
+            note: string | null;
+            is_active: boolean;
+            products: number;
+            suppliers: components["schemas"]["MakerSupplier"][];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        DocumentKind: {
+            code: string;
+            custom: boolean;
+            /** @description A custom kind's name; built-in kinds are named by the client. */
+            name?: string;
+            is_active: boolean;
+            in_use: boolean;
+        };
+        DocumentCheckItem: {
+            kind: string;
+            /** @enum {string} */
+            level: "required" | "optional";
+            present: boolean;
+            of?: string;
+            missing?: boolean;
+        };
+        OwnerFiles: {
+            items: {
+                [key: string]: unknown;
+            }[];
+            kinds: string[];
+            /** @description What this type of record needs (required/optional) and whether it has it. */
+            checklist: components["schemas"]["DocumentCheckItem"][];
+            /** @description Names of the company-defined kinds used here. */
+            kind_names: {
+                [key: string]: string;
+            };
+            can_write: boolean;
+            max_mb: number;
+        };
+        AuditChange: {
+            field: string;
+            before?: unknown;
+            after?: unknown;
+            value?: unknown;
+        };
+        AuditEntry: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            actor_id?: string | null;
+            actor_name?: string | null;
+            action: string;
+            entity_type: string;
+            /** Format: uuid */
+            entity_id?: string | null;
+            label?: string | null;
+            contract_id?: string | null;
+            request_id?: string | null;
+            changes: components["schemas"]["AuditChange"][];
         };
     };
     responses: {
@@ -5149,6 +6338,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    setDeliveryOrderReference: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reference?: string | null;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     cancelDeliveryOrder: {
         parameters: {
             query?: never;
@@ -5382,7 +6604,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"];
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["OwnerFiles"];
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -5615,6 +6839,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             default: components["responses"]["Error"];
@@ -6838,6 +8085,29 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     updateOrganization: {
         parameters: {
             query?: never;
@@ -7352,7 +8622,10 @@ export interface operations {
     };
     listPurchaseOrders: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only this supplier's orders. */
+                supplier_id?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7643,7 +8916,10 @@ export interface operations {
     };
     listQuotations: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only this customer's quotations. */
+                customer_id?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9593,6 +10869,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    setPurchaseOrderReference: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reference?: string | null;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     changeContractOwner: {
         parameters: {
             query?: never;
@@ -9623,6 +10932,1795 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listPOTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["POTermsSummary"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createPOTerm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version?: number | null;
+                    name?: string;
+                    percent?: string | null;
+                    amount?: string;
+                    trigger?: string;
+                    days_after?: number;
+                    fixed_due_on?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["POTerm"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listOpenPOTerms: {
+        parameters: {
+            query?: {
+                view?: string;
+                /** @description Only this contract's purchase orders. */
+                contract_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["POTerm"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deletePOTerm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Envelope"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updatePOTerm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version?: number | null;
+                    name?: string;
+                    percent?: string | null;
+                    amount?: string;
+                    trigger?: string;
+                    days_after?: number;
+                    fixed_due_on?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["POTerm"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    triggerPOTerm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["POTerm"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    resetPOTerm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["POTerm"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createPaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount?: string;
+                    needed_by?: string | null;
+                    method_hint?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PaymentRequest"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listPaymentRequests: {
+        parameters: {
+            query?: {
+                status?: string;
+                purchase_order_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PaymentRequest"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    decidePaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    decision?: string;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PaymentRequest"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    withdrawPaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PaymentRequest"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    payPaymentRequest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    paid_on?: string | null;
+                    method?: string;
+                    reference?: string | null;
+                    exchange_rate?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PaymentRequest"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createPlannedActivity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    kind?: string;
+                    organization_id?: string | null;
+                    contact_id?: string | null;
+                    contract_id?: string | null;
+                    summary?: string;
+                    planned_on?: string | null;
+                    time_slot?: string | null;
+                    location?: string | null;
+                    online?: boolean;
+                    remind_at?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    cancelPlannedActivity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updatePlannedActivity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    kind?: string;
+                    organization_id?: string | null;
+                    contact_id?: string | null;
+                    contract_id?: string | null;
+                    summary?: string;
+                    planned_on?: string | null;
+                    time_slot?: string | null;
+                    location?: string | null;
+                    online?: boolean;
+                    remind_at?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    snoozeActivity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    minutes?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listMyActivities: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    myReminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    registerPushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token?: string;
+                    platform?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    removePushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reminderSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateReminderSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    channels?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    myWeeklyReport: {
+        parameters: {
+            query?: {
+                week?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportWeeklyReports: {
+        parameters: {
+            query?: {
+                week?: string;
+                owner_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Excel file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    teamWeeklyReports: {
+        parameters: {
+            query?: {
+                week?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyTeam"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    summary?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    refreshWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    addWeeklyReportLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    section?: string;
+                    day?: string | null;
+                    organization_id?: string | null;
+                    contact_id?: string | null;
+                    work?: string;
+                    time_slot?: string | null;
+                    location?: string | null;
+                    online?: boolean;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReportLine"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    submitWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reviewWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string | null;
+                    done?: boolean;
+                    comments?: {
+                        line_id?: string;
+                        comment?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteWeeklyReportLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateWeeklyReportLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    section?: string;
+                    day?: string | null;
+                    organization_id?: string | null;
+                    contact_id?: string | null;
+                    work?: string;
+                    time_slot?: string | null;
+                    location?: string | null;
+                    online?: boolean;
+                    note?: string | null;
+                    /**
+                     * Format: int64
+                     * @description The version the edit is based on; a newer line refuses it (version_conflict).
+                     */
+                    version?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WeeklyReportLine"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listWarehouses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Warehouse"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listStock: {
+        parameters: {
+            query?: {
+                view?: string;
+                q?: string;
+                warehouse_id?: string;
+                page?: string;
+                page_size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: {
+                            items?: components["schemas"]["StockItem"][];
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    productStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["ProductStock"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listStockDocs: {
+        parameters: {
+            query?: {
+                kind?: string;
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StockDoc"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createStockDoc: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    kind?: string;
+                    warehouse_id?: string | null;
+                    doc_date?: string | null;
+                    supplier_id?: string | null;
+                    reference?: string | null;
+                    note?: string | null;
+                    lines?: {
+                        product_id?: string;
+                        quantity?: string;
+                        unit_cost?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StockDoc"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getStockDoc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StockDoc"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reverseStockDoc: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StockDoc"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    takeFromStock: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    quantity?: string;
+                    warehouse_id?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StockDoc"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    returnToStock: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    quantity?: string;
+                    warehouse_id?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["StockDoc"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    documentRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DocumentRequirementEntity"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateDocumentRequirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: components["schemas"]["DocumentRequirement"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DocumentRequirementEntity"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listManufacturers: {
+        parameters: {
+            query?: {
+                q?: string;
+                supplier_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Manufacturer"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createManufacturer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    code?: string | null;
+                    country?: string | null;
+                    website?: string | null;
+                    note?: string | null;
+                    is_active?: boolean | null;
+                    suppliers?: {
+                        supplier_id?: string;
+                        is_primary?: boolean;
+                        role?: string | null;
+                        note?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Manufacturer"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getManufacturer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Manufacturer"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateManufacturer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    code?: string | null;
+                    country?: string | null;
+                    website?: string | null;
+                    note?: string | null;
+                    is_active?: boolean | null;
+                    suppliers?: {
+                        supplier_id?: string;
+                        is_primary?: boolean;
+                        role?: string | null;
+                        note?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Manufacturer"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    activityFeed: {
+        parameters: {
+            query?: {
+                view?: string;
+                who?: string;
+                owner_id?: string;
+                kind?: string;
+                q?: string;
+                from?: string;
+                to?: string;
+                page?: string;
+                page_size?: string;
+                organization_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    assignActivity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required by confirming, money and visit-recording commands; a retry with the same key replays the first answer. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    owner_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: Record<string, never>;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    documentKinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DocumentKind"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createDocumentKind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    is_active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DocumentKind"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteDocumentKind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DocumentKind"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateDocumentKind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    is_active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["DocumentKind"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    auditLogs: {
+        parameters: {
+            query?: {
+                /** @description Who did it. */
+                actor_id?: string;
+                /** @description Kind of record. */
+                entity_type?: string;
+                /** @description One record. */
+                entity_id?: string;
+                /** @description security (sign-ins, users, settings) or failed (refused sign-ins). */
+                kind?: string;
+                /** @description First day (company time). */
+                from?: string;
+                /** @description Last day (company time). */
+                to?: string;
+                /** @description Text: record number or name, person, action, payload, request id. */
+                q?: string;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: {
+                            items?: components["schemas"]["AuditEntry"][];
+                            pagination?: Record<string, never>;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    auditLogFacets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: {
+                            people?: {
+                                id?: string;
+                                name?: string;
+                            }[];
+                            entity_types?: string[];
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    exportAuditLogs: {
+        parameters: {
+            query?: {
+                /** @description Who did it. */
+                actor_id?: string;
+                /** @description Kind of record. */
+                entity_type?: string;
+                /** @description One record. */
+                entity_id?: string;
+                /** @description security (sign-ins, users, settings) or failed (refused sign-ins). */
+                kind?: string;
+                /** @description First day (company time). */
+                from?: string;
+                /** @description Last day (company time). */
+                to?: string;
+                /** @description Text: record number or name, person, action, payload, request id. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description xlsx */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             default: components["responses"]["Error"];

@@ -46,7 +46,7 @@ export default function OrdersScreen() {
           <PressableCard key={x.id} onPress={() => router.push(`/(app)/contract/${x.contract_id}`)}>
             <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
               <Pill tone={po ? "blue" : "green"} icon={po ? "cube-outline" : "car-outline"}>{po ? t("mobile.poLabel") : t("mobile.doLabel")}</Pill>
-              <Text style={{ fontSize: font.small, fontWeight: "700", color: colors.textSecondary, fontVariant: ["tabular-nums"] }}>{x.number}</Text>
+              <Text style={{ fontSize: font.small, fontWeight: "700", color: colors.textSecondary, fontVariant: ["tabular-nums"] }}>{x.number}{x.reference ? ` · ${t("reference.shown", { ref: x.reference })}` : ""}</Text>
             </View>
             <Text style={{ fontSize: font.lead, fontWeight: "700", color: colors.text }}>{x.customer_name}</Text>
             {po && <>
