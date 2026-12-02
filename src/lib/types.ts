@@ -114,7 +114,12 @@ export type PurchaseOrder = {
   fully_received: boolean; late: boolean; days_late?: number; latest_expected_on: string | null;
   /** The person in charge, who follows the order with the supplier. */
   pic_id?: string | null; pic_name?: string | null;
+  /** 1, then +1 for each revision of its quantities or prices (web). */
+  revision?: number;
 };
+
+/** A corrected document points at the one it replaces, and the original at its replacement (numbers). */
+export type Replacement = { replaces?: string; replaced_by?: string };
 
 export type GoodsReceipt = {
   id: string;
@@ -123,7 +128,7 @@ export type GoodsReceipt = {
   status: "draft" | "confirmed" | "cancelled" | "reversed";
   received_on: string;
   lines: { purchase_order_line_id: string; contract_line_no: number; accepted_quantity: string; rejected_quantity: string }[];
-};
+} & Replacement;
 
 export type DeliveryOrder = {
   id: string;
@@ -138,7 +143,7 @@ export type DeliveryOrder = {
   lines: { contract_line_id: string; contract_line_no: number; quantity: string }[];
   version: number;
   override: OverrideInfo | null;
-};
+} & Replacement;
 
 export type Documents = {
   purchase_orders: PurchaseOrder[]; goods_receipts: GoodsReceipt[]; delivery_orders: DeliveryOrder[];

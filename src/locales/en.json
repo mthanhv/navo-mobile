@@ -1152,5 +1152,12 @@
   "team": {
     "sales": "Helping sales",
     "after_sales": "After sales"
+  },
+  "poRevision": {
+    "badge": "Revision {{n}}"
+  },
+  "edit": {
+    "replaces": "Replaces {{number}}",
+    "replacedBy": "Replaced by {{number}}"
   }
 }

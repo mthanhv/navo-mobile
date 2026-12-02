@@ -1148,5 +1148,12 @@
   "team": {
     "sales": "Sales hỗ trợ",
     "after_sales": "Hậu mãi"
+  },
+  "poRevision": {
+    "badge": "Lần sửa {{n}}"
+  },
+  "edit": {
+    "replaces": "Thay cho {{number}}",
+    "replacedBy": "Đã thay bằng {{number}}"
   }
 }

@@ -112,6 +112,7 @@ export default function ContractScreen() {
               <View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
                 <Pill tone="blue" icon="cube-outline">{t("mobile.poLabel")}</Pill>
                 <Text style={{ flex: 1, fontSize: font.body, fontWeight: "700", color: colors.text }}>{po.number}</Text>
+                {(po.revision ?? 1) > 1 && <Pill tone="blue">{t("poRevision.badge", { n: po.revision })}</Pill>}
                 <Pill tone={po.status === "confirmed" ? (po.fully_received ? "green" : "blue") : "gray"} icon={po.fully_received ? "checkmark-circle" : undefined}>{t(`status.${po.status}`)}</Pill>
               </View>
               <Text style={{ fontSize: font.small + 1, color: colors.textSecondary }}>{po.supplier_name}{po.pic_name ? ` · ${t("po.picIs", { name: po.pic_name })}` : ""}</Text>
@@ -133,6 +134,7 @@ export default function ContractScreen() {
                 <Pill tone="green" icon="car-outline">{t("mobile.doLabel")}</Pill>
                 <Text style={{ flex: 1, fontSize: font.body, fontWeight: "700", color: colors.text }}>{d.number}</Text>
               </View>
+              {(d.replaced_by || d.replaces) && <Meta>{d.replaced_by ? t("edit.replacedBy", { number: d.replaced_by }) : t("edit.replaces", { number: d.replaces })}</Meta>}
               {d.delivery_address && <Meta>{t("do.addressIs", { address: d.delivery_address })}</Meta>}
               {d.lines.map((dl) => <Meta key={dl.contract_line_id}>{t("contracts.colLine")} {dl.contract_line_no} · {n(dl.quantity)}</Meta>)}
               {d.status === "confirmed"
