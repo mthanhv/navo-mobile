@@ -3552,6 +3552,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/push-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the phone web app needs to turn reminders on: the Web Push public key (null when the server does not send Web Push). */
+        get: operations["pushConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/push-tokens": {
         parameters: {
             query?: never;
@@ -3561,7 +3578,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** This phone receives the caller's reminders (Expo push token). */
+        /** This phone receives the caller's reminders: the native app's Expo push token, or the phone web app's push subscription (platform web: endpoint as token, with its keys). */
         post: operations["registerPushToken"];
         delete?: never;
         options?: never;
@@ -11854,6 +11871,31 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    pushConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: {
+                            web_push_key: string | null;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     registerPushToken: {
         parameters: {
             query?: never;
@@ -11866,6 +11908,11 @@ export interface operations {
                 "application/json": {
                     token?: string;
                     platform?: string;
+                    /** @description Web Push subscription keys (platform web only), base64url. */
+                    keys?: {
+                        p256dh: string;
+                        auth: string;
+                    };
                 };
             };
         };
