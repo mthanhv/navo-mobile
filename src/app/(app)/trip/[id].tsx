@@ -8,7 +8,7 @@ import { useSession } from "../../../lib/session";
 import { useT } from "../../../lib/i18n";
 import { errorMessage } from "../../../lib/errors";
 import { formatDate, formatMoney } from "../../../lib/format";
-import { listPending, sendPending, type PendingExpense } from "../../../lib/tripExpenses";
+import { listPending, removePending, sendPending, type PendingExpense } from "../../../lib/tripExpenses";
 import type { Trip } from "../../../lib/types";
 import { AppHeader, Banner, Button, Card, DataFreshness, EmptyState, ErrorBox, InfoRow, ListGroup, ListSkeleton, Meta, Pill, Screen, SectionHeader, colors, font, space } from "../../../components/ui";
 import { TripPill } from "../../../components/Trips";
@@ -48,6 +48,11 @@ export default function TripScreen() {
     if (failed && failed.status === "rejected") setError(errorMessage(t, failed.reason));
     setBusy(false); refresh();
   };
+  // Lines already saved whose receipt photo was refused: keep the expense, drop the photo.
+  const keepSavedWithoutReceipt = async () => {
+    for (const p of pending.filter((x) => x.lineId)) await removePending(p.id);
+    setError(null); refresh();
+  };
   const balance = Number(trip.balance);
   const lines = (trip.expenses ?? []).filter((l) => !l.voided_at);
   const canAdd = mine && open;
@@ -80,8 +85,9 @@ export default function TripScreen() {
       </Card>
       {pending.length > 0 && (
         <Banner tone="amber" icon="cloud-upload-outline" title={t("trips.waiting", { count: pending.length })}
-          action={{ label: t("trips.sendAgain"), onPress: () => void resend(), busy, testID: "trip-resend" }}>
-          {pending.map((p) => `${t(`trips.category.${p.body.category}`)} · ${money(p.body.amount)}`).join("\n")}
+          action={{ label: t("trips.sendAgain"), onPress: () => void resend(), busy, testID: "trip-resend" }}
+          secondaryAction={pending.some((p) => p.lineId) ? { label: t("trips.keepWithoutReceipt"), onPress: () => void keepSavedWithoutReceipt(), testID: "trip-keep-without-receipt" } : undefined}>
+          {pending.map((p) => `${t(`trips.category.${p.body.category}`)} · ${money(p.body.amount)}${p.lineId ? ` · ${t("trips.savedWaitingReceipt")}` : ""}`).join("\n")}
         </Banner>
       )}
       <SectionHeader title={t("trips.expenses")} count={lines.length} />

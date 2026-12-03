@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
 import * as FileSystem from "expo-file-system/legacy";
-import { api, API_URL, upload, type LocalFile } from "./api";
+import { api, ApiError, API_URL, upload, type LocalFile } from "./api";
 import { draftOwner } from "./drafts";
 import type { Trip, TripCategory } from "./types";
 import { TRIP_CATEGORIES } from "./types";
@@ -91,20 +91,44 @@ function mutate(fn: (all: PendingExpense[]) => PendingExpense[]) {
   return op;
 }
 
+/** A durable copy of a receipt photo for waiting line `id` (the camera's file may be cleaned up). */
+async function keepPhoto(id: string, photo: LocalFile | null): Promise<PendingExpense["photo"]> {
+  if (!photo) return null;
+  if (!FileSystem.documentDirectory) return { ...photo, id: Crypto.randomUUID() };
+  const dir = `${FileSystem.documentDirectory}navo-trip-expenses/${id}/`;
+  await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  const photoId = Crypto.randomUUID();
+  const uri = `${dir}receipt-${photoId}.jpg`;
+  await FileSystem.copyAsync({ from: photo.uri, to: uri });
+  return { ...photo, uri, id: photoId };
+}
+
 /** Keeps the line (and a durable copy of its receipt photo) until it is sent. */
 export async function queueExpense(tripId: string, tripNumber: string, body: PendingExpense["body"], photo: LocalFile | null): Promise<PendingExpense> {
   const id = Crypto.randomUUID();
-  let kept: PendingExpense["photo"] = null;
-  if (photo && FileSystem.documentDirectory) {
-    const dir = `${FileSystem.documentDirectory}navo-trip-expenses/${id}/`;
-    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-    const uri = `${dir}receipt.jpg`;
-    await FileSystem.copyAsync({ from: photo.uri, to: uri });
-    kept = { ...photo, uri, id: Crypto.randomUUID() };
-  }
+  const kept = await keepPhoto(id, photo);
   const p: PendingExpense = { id, ownerKey: draftOwner(), tripId, tripNumber, body, photo: kept, savedAt: new Date().toISOString() };
   await mutate((all) => [...all, p]);
   return p;
+}
+
+/**
+ * The expense was saved but the API refused its receipt photo (review 3 Dec 2026). The line stays
+ * waiting with the saved expense's id, so saving again would create a second expense: retry or
+ * replace the photo (replaceReceipt), or keep the expense without it (removePending).
+ */
+export class ReceiptUploadError extends Error {
+  constructor(readonly pendingId: string, readonly lineId: string, readonly cause: unknown) {
+    super("receipt upload refused");
+  }
+}
+
+/** A new receipt photo for a saved line whose photo was refused; the next send uploads it. */
+export async function replaceReceipt(id: string, photo: LocalFile): Promise<PendingExpense | null> {
+  const kept = await keepPhoto(id, photo);
+  let found: PendingExpense | null = null;
+  await mutate((all) => all.map((x) => (x.id === id ? (found = { ...x, photo: kept }) : x)));
+  return found;
 }
 
 /** Drops a waiting line the API refused (the person corrects and saves it again). */
@@ -136,7 +160,13 @@ async function send(p: PendingExpense): Promise<Trip | null> {
     await mutate((all) => all.map((x) => (x.id === saved.id ? saved : x)));
   }
   if (current.photo && current.lineId && !current.photoSent) {
-    await upload("/files", { owner_type: "trip_expense", owner_id: current.lineId, doc_kind: "receipt_photo", client_id: current.photo.id }, current.photo);
+    try {
+      await upload("/files", { owner_type: "trip_expense", owner_id: current.lineId, doc_kind: "receipt_photo", client_id: current.photo.id }, current.photo);
+    } catch (e) {
+      // Offline: the whole line waits. Refused: the expense exists; only its photo needs another go.
+      if (e instanceof ApiError && e.status !== 0) throw new ReceiptUploadError(current.id, current.lineId, e);
+      throw e;
+    }
   }
   await mutate((all) => all.filter((x) => x.id !== current!.id));
   if (FileSystem.documentDirectory) {

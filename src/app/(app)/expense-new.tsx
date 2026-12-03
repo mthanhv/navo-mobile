@@ -6,7 +6,7 @@ import { useT } from "../../lib/i18n";
 import { errorMessage, fieldErrors } from "../../lib/errors";
 import { formatDate, parseDayInput, parseDecimalInput, todayISO } from "../../lib/format";
 import { ApiError, type LocalFile } from "../../lib/api";
-import { emptyExpenseForm, fillFromReceipt, queueExpense, readReceipt, receiptHasValues, removePending, sendPending, type ExpenseForm, type PendingExpense, type Receipt } from "../../lib/tripExpenses";
+import { emptyExpenseForm, fillFromReceipt, queueExpense, readReceipt, ReceiptUploadError, receiptHasValues, removePending, replaceReceipt, sendPending, type ExpenseForm, type PendingExpense, type Receipt } from "../../lib/tripExpenses";
 import { TRIP_CATEGORIES, type Trip, type TripCategory } from "../../lib/types";
 import { AppHeader, Banner, Button, Card, ChoiceList, DateField, Field, FormScreen, NumberField } from "../../components/ui";
 import { ScanDocument } from "../../components/ScanDocument";
@@ -26,6 +26,8 @@ export default function NewExpenseScreen() {
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [queued, setQueued] = useState(false);
+  // The expense is saved but its receipt photo was refused: only the photo can be sent again.
+  const [savedLine, setSavedLine] = useState<string | null>(null);
   const formRef = useRef(form);
   const touched = useRef(false);
   // Fields the receipt filled, marked for checking until edited.
@@ -62,22 +64,45 @@ export default function NewExpenseScreen() {
       await sendPending(p);
       router.back();
     } catch (e) {
+      if (e instanceof ReceiptUploadError) { receiptRefused(e); return; }
       // A lost signal: the line waits on the phone. Refused by the API: back to the form to correct.
       const offline = !(e instanceof ApiError) || e.status === 0;
       if (!offline && p) await removePending(p.id);
       setError(errorMessage(t, e)); setErrors(fieldErrors(t, e)); setQueued(offline); setBusy(false);
     }
   };
+  const receiptRefused = (e: ReceiptUploadError) => {
+    setSavedLine(e.pendingId); setErrors({}); setBusy(false);
+    setError(t("trips.receiptRefused", { reason: errorMessage(t, e.cause) }));
+  };
+  // Sends the (possibly new) photo for the saved expense; never creates the expense again.
+  const sendReceipt = async () => {
+    if (!savedLine || !photo) return;
+    setBusy(true); setError(null);
+    try {
+      const p = await replaceReceipt(savedLine, photo);
+      if (p) await sendPending(p);
+      router.back();
+    } catch (e) {
+      if (e instanceof ReceiptUploadError) { receiptRefused(e); return; }
+      setError(errorMessage(t, e)); setBusy(false);
+    }
+  };
+  const keepWithoutReceipt = async () => { if (savedLine) await removePending(savedLine); router.back(); };
   const categories = TRIP_CATEGORIES.map((c) => ({ value: c, label: t(`trips.category.${c}`) }));
   return (
     <FormScreen header={<AppHeader title={t("trips.addExpense")} subtitle={trip.data ? `${trip.data.number} · ${trip.data.purpose}` : undefined} backLabel={t("common.close")} onBack={() => router.back()} />}
-      footer={!queued ? <Button label={t("common.save")} icon="checkmark" onPress={() => void save()} busy={busy} testID="expense-save" /> : <Button label={t("common.close")} tone="outline" onPress={() => router.back()} />}>
+      footer={savedLine ? <>
+          <Button label={t("trips.keepWithoutReceipt")} tone="outline" onPress={() => void keepWithoutReceipt()} disabled={busy} testID="expense-receipt-skip" />
+          <Button label={t("trips.sendReceipt")} icon="cloud-upload-outline" onPress={() => void sendReceipt()} busy={busy} disabled={!photo} testID="expense-receipt-retry" />
+        </>
+        : !queued ? <Button label={t("common.save")} icon="checkmark" onPress={() => void save()} busy={busy} testID="expense-save" /> : <Button label={t("common.close")} tone="outline" onPress={() => router.back()} />}>
       {queued && <Banner tone="amber" icon="cloud-offline-outline">{t("trips.savedOffline")}</Banner>}
       {error && <Banner tone="red">{error}</Banner>}
       {!queued && (
         <ScanDocument texts="scanReceipt" fileName="hoa-don.jpg" testPrefix="receipt" photo={photo} onPhoto={setPhoto} read={readReceipt} hasValues={receiptHasValues} onReading={onReading} canRead={!!ai.data?.enabled} />
       )}
-      <Card>
+      {!savedLine && <><Card>
         <ChoiceList id="expense-category" label={t("trips.categoryLabel")} value={form.category} options={categories} onChange={(c) => { touched.current = true; set({ category: c as TripCategory }); }} />
         <DateField id="expense-date" filled={fromReceipt.has("spent_on")} label={t("trips.spentOn")} required value={form.spent_on} onChangeText={(x) => set({ spent_on: x })} error={errors.spent_on} />
         <NumberField id="expense-amount" filled={fromReceipt.has("amount")} label={t("trips.amount")} required value={form.amount} onChangeText={(x) => set({ amount: x })} error={errors.amount} />
@@ -88,7 +113,7 @@ export default function NewExpenseScreen() {
         <Field id="expense-invoice" filled={fromReceipt.has("invoice_number")} label={t("trips.invoiceNumber")} value={form.invoice_number} onChangeText={(x) => set({ invoice_number: x })} error={errors.invoice_number} />
         <Field id="expense-tax" filled={fromReceipt.has("seller_tax_code")} label={t("trips.sellerTaxCode")} keyboardType="numbers-and-punctuation" value={form.seller_tax_code} onChangeText={(x) => set({ seller_tax_code: x })} error={errors.seller_tax_code} />
         <Field id="expense-note" label={t("trips.note")} multiline value={form.note} onChangeText={(x) => set({ note: x })} error={errors.note} />
-      </Card>
+      </Card></>}
     </FormScreen>
   );
 }

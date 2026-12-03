@@ -4873,6 +4873,8 @@ export interface components {
             unit: string;
             manufacturer: string | null;
             on_hand: string;
+            /** @description In the warehouse for active contracts: received for (or taken by) their lines, not yet delivered. Not company stock. */
+            held: string;
             uncovered: string;
             avg_cost?: string;
             value?: string;

@@ -1013,7 +1013,11 @@
     "pendingLines": "{{count}} chi phí chưa gửi được — sẽ gửi khi có mạng.",
     "waiting": "{{count}} chi phí chờ gửi",
     "sendAgain": "Gửi lại",
-    "savedOffline": "Đã lưu trên máy. Chi phí sẽ được gửi khi có mạng (mở lại chuyến công tác)."
+    "savedOffline": "Đã lưu trên máy. Chi phí sẽ được gửi khi có mạng (mở lại chuyến công tác).",
+    "receiptRefused": "Đã lưu chi phí, nhưng ảnh hóa đơn chưa tải lên được: {{reason}} Chụp lại ảnh rồi gửi lại, hoặc giữ chi phí không kèm ảnh.",
+    "sendReceipt": "Gửi ảnh hóa đơn",
+    "keepWithoutReceipt": "Giữ, không kèm ảnh",
+    "savedWaitingReceipt": "đã lưu, chờ ảnh"
   },
   "scanReceipt": {
     "take": "Chụp hóa đơn",

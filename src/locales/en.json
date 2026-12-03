@@ -1017,7 +1017,11 @@
     "pendingLines": "{{count}} expenses not sent yet — they go out when online.",
     "waiting": "{{count}} expenses waiting to be sent",
     "sendAgain": "Send again",
-    "savedOffline": "Saved on the phone. The expense is sent when you are online (open the trip again)."
+    "savedOffline": "Saved on the phone. The expense is sent when you are online (open the trip again).",
+    "receiptRefused": "The expense is saved, but its receipt photo was not accepted: {{reason}} Take the photo again and send it, or keep the expense without it.",
+    "sendReceipt": "Send receipt photo",
+    "keepWithoutReceipt": "Keep without photo",
+    "savedWaitingReceipt": "saved, photo waiting"
   },
   "scanReceipt": {
     "take": "Photograph the receipt",

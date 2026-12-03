@@ -4,7 +4,7 @@ import { emptyExpenseForm, fillFromReceipt, receiptHasValues, type Receipt } fro
 jest.mock("@react-native-async-storage/async-storage", () => ({ getItem: jest.fn(), setItem: jest.fn() }));
 jest.mock("expo-file-system/legacy", () => ({}));
 jest.mock("expo-crypto", () => ({ randomUUID: () => "id" }));
-jest.mock("./api", () => ({ upload: jest.fn(), api: jest.fn(), API_URL: "x" }));
+jest.mock("./api", () => ({ upload: jest.fn(), api: jest.fn(), API_URL: "x", ApiError: class extends Error {} }));
 jest.mock("./drafts", () => ({ draftOwner: () => "owner" }));
 
 const receipt = (over: Partial<Receipt> = {}): Receipt => ({
