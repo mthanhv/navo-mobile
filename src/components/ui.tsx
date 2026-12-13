@@ -21,7 +21,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export const colors = {
   primary: "#2459D9", primaryDark: "#1C47B4", primaryLight: "#EDF2FE", primaryLine: "#C9D8FB", primarySoft: "#8FADF3",
   hero: "#0B1B33", heroMuted: "#B9D1F5", heroAlert: "#FDA29B", heroSurface: "rgba(255,255,255,0.10)",
-  text: "#101828", textSecondary: "#344054", muted: "#667085", subtle: "#98A2B3",
+  text: "#101828", textSecondary: "#344054", muted: "#5D6679", subtle: "#98A2B3",
   border: "#E4E7EC", divider: "#F0F2F5", borderStrong: "#CDD2DA", inputBorder: "#CDD2DA", track: "#EAECF0",
   background: "#F2F4F7", card: "#FFFFFF", onPrimary: "#FFFFFF", overlay: "rgba(16,24,40,0.45)", shadow: "#101828",
   danger: "#B42318", dangerLight: "#FEF3F2", warning: "#B54708", warningLight: "#FFFAEB", success: "#067647", successLight: "#ECFDF3",
